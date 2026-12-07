@@ -269,6 +269,40 @@ function cardHtml(quiz, { rank, stats } = {}) {
     </a>`;
 }
 
+// 오답 노트 카드: 눌렀을 때 틀린 문제만 나오도록 ?wrong=1 을 붙인다
+function wrongCardHtml(quiz, n) {
+  return `
+    <a class="card" href="/q/${esc(quiz.id)}/?wrong=1">
+      <div class="cover">${coverHtml(quiz)}<span class="badge wrong-badge">✕ ${n}</span></div>
+      <div class="card-body">
+        <h2 class="card-title">${esc(quiz.title)}</h2>
+        <div class="card-meta">못 맞힌 <b>${n}문제</b> 다시 풀기</div>
+      </div>
+    </a>`;
+}
+
+// 오답 노트 섹션: 틀린 문제가 하나도 없으면 아예 안 보여 준다
+function renderWrongSection() {
+  const sec = app.querySelector('[data-sec="wrong"]');
+  if (!sec) return;
+  const all = wrong.all();
+  const list = Object.keys(all)
+    .map((id) => ({ quiz: QUIZZES.find((q) => q.id === id), n: all[id].length }))
+    .filter((x) => x.quiz && x.n > 0)
+    .sort((a, b) => b.n - a.n);
+  const total = list.reduce((n, x) => n + x.n, 0);
+  if (!list.length) {
+    sec.hidden = true;
+    sec.innerHTML = '';
+    return;
+  }
+  sec.hidden = false;
+  sec.innerHTML = `
+    <div class="sec-head"><h2 class="sec-title">✏️ 내 오답 노트</h2><span class="sec-more as-text">못 맞힌 ${total}문제</span></div>
+    <p class="sec-note">틀린 문제만 다시 나와요. 맞히면 노트에서 지워집니다.</p>
+    <div class="row" data-row="wrong">${list.slice(0, 8).map((x) => wrongCardHtml(x.quiz, x.n)).join('')}</div>`;
+}
+
 // 날짜마다 바뀌는 '오늘의 퀴즈' (같은 날엔 누구에게나 같은 퀴즈)
 function todaysQuiz() {
   const day = new Date().toISOString().slice(0, 10);
@@ -297,6 +331,7 @@ function renderHome() {
       <p>객관식 없이 정답을 직접 입력하는 퀴즈, 모일 때 쓰는 뽑기 게임, 1위 맞히기 랭킹</p>
     </section>
     <section class="home-sec" data-sec="today"></section>
+    <section class="home-sec" data-sec="wrong" hidden></section>
     <section class="home-sec">
       <div class="sec-head"><h2 class="sec-title">🎲 인기 게임</h2><a class="sec-more" href="/games/">전체 보기 ›</a></div>
       <div class="row" data-row="popular-games"></div>
@@ -423,6 +458,7 @@ function renderQuizList(fmt) {
 }
 
 function renderSections() {
+  renderWrongSection();
   const stats = store.get();
   const plays = counts.get();
   const t = todaysQuiz();
@@ -504,6 +540,34 @@ const seen = {
   },
 };
 
+/* ───────── 오답 노트 ───────── */
+// 틀린 문제(넘어간 것도 포함)를 이 기기에 모아 두고, 다시 맞히면 지운다.
+// 문제마다 붙은 번호가 없어서 seen과 같은 qKey(정답 + 문제 글)를 열쇠로 쓴다.
+// 그때그때 문제를 만들어 내는 퀴즈(generate)는 같은 문제가 다시 안 나오므로 넣지 않는다.
+const wrong = {
+  all() {
+    try { return JSON.parse(localStorage.getItem('quiz-wrong') || '{}'); } catch { return {}; }
+  },
+  save(all) {
+    try { localStorage.setItem('quiz-wrong', JSON.stringify(all)); } catch { /* 무시 */ }
+  },
+  get(id) {
+    return this.all()[id] || [];
+  },
+  total() {
+    return Object.values(this.all()).reduce((n, list) => n + list.length, 0);
+  },
+  mark(id, q, ok) {
+    const all = this.all();
+    const key = qKey(q);
+    const list = (all[id] || []).filter((k) => k !== key);
+    if (!ok) list.push(key);
+    if (list.length) all[id] = list;
+    else delete all[id];
+    this.save(all);
+  },
+};
+
 function pickFresh(quiz) {
   const n = Math.min(quiz.perPlay, quiz.questions.length);
   let used = seen.get(quiz.id);
@@ -528,15 +592,23 @@ function pickFresh(quiz) {
 let play = null;
 let autoNextTimer;
 
-function startQuiz(id) {
+// 오답 노트: 틀린 채로 남아 있는 문제만 골라 한 판을 만든다
+function pickWrong(quiz) {
+  const keys = new Set(wrong.get(quiz.id));
+  return shuffle(quiz.questions.filter((q) => keys.has(qKey(q)))).slice(0, quiz.perPlay);
+}
+
+function startQuiz(id, opts = {}) {
   const quiz = QUIZZES.find((q) => q.id === id);
   if (!quiz) {
     nav('/');
     return;
   }
-  const picked = quiz.generate ? quiz.generate(quiz.perPlay) : pickFresh(quiz);
+  const wrongOnly = !!opts.wrongOnly && !quiz.generate && wrong.get(quiz.id).length > 0;
+  const picked = wrongOnly ? pickWrong(quiz) : quiz.generate ? quiz.generate(quiz.perPlay) : pickFresh(quiz);
   play = {
     quiz,
+    wrongOnly,
     items: picked.map((q) => ({ q: quiz.exact ? { ...q, exact: true } : q, input: '', result: null, hinted: false, passed: false })),
     idx: 0,
     phase: 'ask',
@@ -621,8 +693,9 @@ function renderQuestion() {
     <div class="play-head">
       <button class="icon-btn" data-act="quit" aria-label="그만하기">✕</button>
       <div class="progress" aria-hidden="true"><span style="width:${(idx / total) * 100}%"></span></div>
-      <span class="counter">${idx + 1} / ${total}</span>
+      <span class="counter">${play.wrongOnly ? '✏️ ' : ''}${idx + 1} / ${total}</span>
     </div>
+    ${play.wrongOnly ? '<p class="wrong-mode">오답 노트 — 전에 못 맞힌 문제예요</p>' : ''}
     <div class="qcard">
       ${
         mediaHtml(q)
@@ -718,7 +791,10 @@ function submit() {
 function showFeedback(result) {
   const item = play.items[play.idx];
   item.result = result;
-  if (!play.quiz.generate) seen.add(play.quiz.id, item.q);
+  if (!play.quiz.generate) {
+    seen.add(play.quiz.id, item.q);
+    wrong.mark(play.quiz.id, item.q, !!result);
+  }
   play.phase = 'feedback';
   play.feedbackAt = Date.now();
 
@@ -794,6 +870,8 @@ function renderResult() {
   };
   store.save(stats);
   reportPlay(quiz.id);
+  // 이 퀴즈에서 아직 못 맞힌 문제 수 (방금 판 결과까지 반영된 값)
+  const wrongLeft = wrong.get(quiz.id).length;
   const timeLine = perfect
     ? `<div class="clear-time">
         <span>전부 맞히는 데 걸린 시간</span>
@@ -807,7 +885,7 @@ function renderResult() {
   app.innerHTML = `
     <div class="play-head">
       <button class="icon-btn" data-act="home" aria-label="목록으로">←</button>
-      <span class="counter">${esc(quiz.title)}</span>
+      <span class="counter">${play.wrongOnly ? '✏️ 오답 노트 · ' : ''}${esc(quiz.title)}</span>
     </div>
     <section class="result-top">
       <p class="result-title">내 점수</p>
@@ -819,7 +897,8 @@ function renderResult() {
       ${timeLine}
     </section>
     <div class="result-actions">
-      <button class="btn" data-act="retry">다시 풀기</button>
+      ${wrongLeft ? `<button class="btn" data-act="wrong">✏️ 틀린 ${wrongLeft}문제 다시 풀기</button>` : ''}
+      <button class="btn${wrongLeft ? ' ghost' : ''}" data-act="retry">다시 풀기</button>
       <button class="btn ghost" data-act="share">친구에게 공유</button>
       <button class="btn ghost" data-act="home">다른 퀴즈</button>
     </div>
@@ -847,6 +926,7 @@ function renderResult() {
   `;
 
   app.querySelector('[data-act="retry"]').addEventListener('click', () => startQuiz(quiz.id));
+  app.querySelector('[data-act="wrong"]')?.addEventListener('click', () => startQuiz(quiz.id, { wrongOnly: true }));
   app.querySelectorAll('[data-act="home"]').forEach((b) =>
     b.addEventListener('click', () => {
       play = null;
@@ -946,7 +1026,7 @@ function route() {
     route();
     return;
   }
-  if (q) startQuiz(q[1]);
+  if (q) startQuiz(q[1], { wrongOnly: new URLSearchParams(location.search).get('wrong') === '1' });
   else if (r) {
     play = null;
     renderRanking(r[1]);

@@ -2154,3 +2154,19 @@ body { top: 0 !important; }
 .croc.twitch { animation: ctwitch .5s ease; }
 @keyframes ctwitch { 20% { transform: translateY(-3px) rotate(-1deg); } 45% { transform: translateY(2px) rotate(1deg); } 70% { transform: translateY(-2px); } }
 .tooth.press { filter: brightness(.85); transform: translateY(3px); }
+
+/* ───────── 오답 노트 ───────── */
+.badge.wrong-badge { background: var(--bad); color: #fff; }
+.sec-more.as-text { cursor: default; }
+.sec-more.as-text:hover { color: var(--text-3); }
+.sec-note { margin: -4px 0 10px; font-size: 13px; color: var(--text-3); }
+.wrong-mode {
+  margin: 0 0 12px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: var(--bad-soft);
+  color: var(--bad);
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+}
