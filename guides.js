@@ -65,7 +65,7 @@ function quizAboutHtml(quiz, all) {
 
   return `<section class="about">
     <h2>${E(quiz.title)} 소개</h2>
-    <p>${E(quiz.desc)}. ${E(quiz.category)} 분야의 ${fmt}로, ${total} 문제 가운데 한 판에 ${per}문제가 무작위로 나와요.
+    <p>${E(quiz.desc)}${/[.?!]$/.test(quiz.desc) ? '' : '.'} ${E(quiz.category)} 분야의 ${fmt}로, ${total} 문제 가운데 한 판에 ${per}문제가 무작위로 나와요.
       보기 중에 고르는 객관식이 아니라 정답을 직접 떠올려 써야 해서, 알고 있다고 생각했던 것도 의외로 헷갈릴 수 있어요.</p>
     <h3>푸는 방법</h3>
     <ul>${how.map((h) => `<li>${h}</li>`).join('')}</ul>

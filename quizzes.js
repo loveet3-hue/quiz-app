@@ -97,7 +97,7 @@ const QUIZZES = [
   {
     id: 'flags',
     guide: '나라 이름을 써 보세요',
-    title: '국기 보고 나라 맞히기',
+    title: '국기 퀴즈',
     desc: '국기만 보고 어느 나라인지 맞혀 보세요',
     category: '지리',
     perPlay: 10,
@@ -125,7 +125,7 @@ const QUIZZES = [
   },
   {
     id: 'idioms',
-    title: '초성 보고 사자성어 맞히기',
+    title: '사자성어 초성 퀴즈',
     desc: '초성과 뜻풀이를 보고 네 글자를 채워 보세요',
     category: '언어',
     perPlay: 10,
@@ -149,7 +149,7 @@ const QUIZZES = [
   },
   {
     id: 'capitals',
-    title: '나라 이름 보고 수도 맞히기',
+    title: '세계 수도 퀴즈',
     desc: '헷갈리기 쉬운 수도만 모았어요',
     category: '지리',
     perPlay: 10,
@@ -198,7 +198,7 @@ const QUIZZES = [
   },
   {
     id: 'foods',
-    title: '초성 보고 음식 맞히기',
+    title: '음식 초성 퀴즈',
     desc: '설명을 보면 군침부터 돌아요',
     category: '음식',
     perPlay: 10,
@@ -223,7 +223,7 @@ const QUIZZES = [
   },
   {
     id: 'proverbs',
-    title: '속담 빈칸 채우기',
+    title: '속담 퀴즈',
     desc: '빈칸에 들어갈 말을 써 보세요',
     category: '언어',
     perPlay: 10,
@@ -249,7 +249,7 @@ const QUIZZES = [
   {
     id: 'english',
     guide: '영어 단어로 써 보세요 · 대소문자는 상관없어요',
-    title: '우리말 보고 영어 단어 쓰기',
+    title: '영어 단어 퀴즈',
     desc: '철자까지 정확하게 써 보세요',
     category: '언어',
     perPlay: 10,
@@ -275,7 +275,7 @@ const QUIZZES = [
   {
     id: 'mental-math',
     guide: '숫자만 써 보세요',
-    title: '10초 암산',
+    title: '암산 퀴즈 (10초)',
     desc: '풀 때마다 새 문제가 나와요',
     category: '수학',
     perPlay: 10,
@@ -295,7 +295,7 @@ const QUIZZES = [
   {
     id: 'elements',
     guide: '원소 이름을 한글로 써 보세요 (예: 철, 산소)',
-    title: '원소 기호 보고 이름 맞히기',
+    title: '원소 기호 퀴즈',
     desc: '과학 시간에 외웠던 그 기호들',
     category: '과학',
     perPlay: 10,
@@ -321,7 +321,7 @@ const QUIZZES = [
   },
   {
     id: 'history',
-    title: '설명 보고 역사 인물 맞히기',
+    title: '역사 인물 퀴즈',
     desc: '교과서에서 만난 우리 역사 속 인물',
     category: '역사',
     perPlay: 10,
@@ -346,7 +346,7 @@ const QUIZZES = [
   },
   {
     id: 'cities',
-    title: '초성 보고 우리나라 도시 맞히기',
+    title: '우리나라 도시 초성 퀴즈',
     desc: '명소와 먹거리로 떠올려 보세요',
     category: '지리',
     perPlay: 10,
@@ -372,7 +372,7 @@ const QUIZZES = [
   {
     id: 'paintings',
     guide: '작품 제목을 써 보세요 · 작가 이름은 힌트에 있어요',
-    title: '명화 보고 제목 맞히기',
+    title: '명화 퀴즈',
     desc: '한 번쯤 본 그 그림, 제목은 뭘까요?',
     category: '예술',
     perPlay: 10,
@@ -402,7 +402,7 @@ const QUIZZES = [
   },
   {
     id: 'space',
-    title: '우주 사진 보고 천체 맞히기',
+    title: '우주 사진 퀴즈',
     desc: 'NASA가 찍은 진짜 사진이에요',
     category: '과학',
     perPlay: 10,
@@ -425,7 +425,7 @@ const QUIZZES = [
   {
     id: 'flags-hard',
     guide: '나라 이름을 써 보세요',
-    title: '어려운 국기 맞히기',
+    title: '어려운 국기 퀴즈',
     desc: '덜 알려진 나라와 닮은꼴 국기. 국기 1탄을 깼다면 도전!',
     category: '지리',
     perPlay: 10,
@@ -455,7 +455,7 @@ const QUIZZES = [
   },
   {
     id: 'animals',
-    title: '사진 보고 동물 맞히기',
+    title: '동물 사진 퀴즈',
     desc: '동물원에서 본 그 동물, 이름이 뭐였더라?',
     category: '동물',
     perPlay: 10,
@@ -482,7 +482,7 @@ const QUIZZES = [
   },
   {
     id: 'landmarks',
-    title: '사진 보고 세계 명소 맞히기',
+    title: '세계 명소 사진 퀴즈',
     desc: '여행 가고 싶어지는 그곳',
     category: '지리',
     perPlay: 10,
@@ -538,7 +538,7 @@ const QUIZZES = [
   },
   {
     id: 'antonyms',
-    title: '반대말 맞히기',
+    title: '반대말 퀴즈',
     desc: '보자마자 반대말이 떠오르나요?',
     category: '언어',
     perPlay: 10,
@@ -564,7 +564,7 @@ const QUIZZES = [
   },
   {
     id: 'baby-animals',
-    title: '동물 새끼 이름 맞히기',
+    title: '동물 새끼 이름 퀴즈',
     desc: '올챙이부터 능소니까지',
     category: '동물',
     perPlay: 10,
@@ -587,7 +587,7 @@ const QUIZZES = [
   },
   {
     id: 'slang',
-    title: '줄임말 원래 말 맞히기',
+    title: '줄임말 퀴즈',
     desc: '별걸 다 줄이는 요즘 말, 풀어서 써 보세요',
     category: '재미',
     perPlay: 10,
@@ -613,7 +613,7 @@ const QUIZZES = [
   {
     id: 'sequence',
     guide: '숫자만 써 보세요',
-    title: '규칙 찾아 빈칸 채우기',
+    title: '숫자 규칙 퀴즈',
     desc: '풀 때마다 새 수열! 숨은 규칙을 찾아보세요',
     category: '수학',
     perPlay: 10,
@@ -650,7 +650,7 @@ const QUIZZES = [
   },
   {
     id: 'celebs',
-    title: '초성 보고 연예인 맞히기',
+    title: '연예인 초성 퀴즈',
     desc: '설명을 보고 누군지 떠올려 보세요',
     category: '연예',
     perPlay: 10,
@@ -680,7 +680,7 @@ const QUIZZES = [
     guide: '활동명(예명)으로 써 보세요',
     noAds: true, // 실존 인물 사진이라 광고를 붙이지 않음 (초상권·퍼블리시티권)
     appHidden: true, // 스토어 앱에서는 숨김 (실존 인물 사진 — 앱 심사·초상권)
-    title: '사진 보고 연예인 맞히기',
+    title: '연예인 사진 퀴즈',
     desc: '누군지 한눈에 알아보시겠어요?',
     category: '연예',
     perPlay: 10,
@@ -689,7 +689,7 @@ const QUIZZES = [
   },
   {
     id: 'movies',
-    title: '초성 보고 영화 제목 맞히기',
+    title: '영화 제목 초성 퀴즈',
     desc: '줄거리 한 줄로 영화를 맞혀 보세요',
     category: '연예',
     perPlay: 10,
@@ -717,7 +717,7 @@ const QUIZZES = [
   {
     id: 'cars',
     guide: '브랜드와 모델명으로 써 보세요 (예: 현대 쏘나타) · 모델명만 써도 정답',
-    title: '사진 보고 자동차 모델 맞히기',
+    title: '자동차 모델 퀴즈',
     desc: '브랜드 말고 모델 이름까지!',
     category: '탈것',
     perPlay: 10,
@@ -726,7 +726,7 @@ const QUIZZES = [
   },
   {
     id: 'vehicles',
-    title: '사진 보고 탈것 맞히기',
+    title: '탈것 사진 퀴즈',
     desc: '기차·배·비행기, 이름이 뭘까요?',
     category: '탈것',
     perPlay: 10,
@@ -736,7 +736,7 @@ const QUIZZES = [
   {
     id: 'dogs',
     guide: '품종 이름을 써 보세요 (예: 골든 리트리버)',
-    title: '사진 보고 강아지 품종 맞히기',
+    title: '강아지 품종 퀴즈',
     desc: '산책길에 본 그 강아지, 품종은?',
     category: '동물',
     perPlay: 10,
@@ -746,7 +746,7 @@ const QUIZZES = [
   {
     id: 'cats',
     guide: '품종 이름을 써 보세요 (예: 러시안 블루)',
-    title: '사진 보고 고양이 품종 맞히기',
+    title: '고양이 품종 퀴즈',
     desc: '털 모양과 얼굴로 맞혀 보세요',
     category: '동물',
     perPlay: 10,
@@ -755,7 +755,7 @@ const QUIZZES = [
   },
   {
     id: 'birds',
-    title: '사진 보고 새 이름 맞히기',
+    title: '새 이름 퀴즈',
     desc: '하늘을 나는 친구들',
     category: '동물',
     perPlay: 10,
@@ -764,7 +764,7 @@ const QUIZZES = [
   },
   {
     id: 'insects',
-    title: '사진 보고 곤충 맞히기',
+    title: '곤충 사진 퀴즈',
     desc: '작지만 이름은 다 있어요',
     category: '동물',
     perPlay: 10,
@@ -773,7 +773,7 @@ const QUIZZES = [
   },
   {
     id: 'sea',
-    title: '사진 보고 바다 생물 맞히기',
+    title: '바다 생물 퀴즈',
     desc: '바닷속 생물 이름 맞히기',
     category: '동물',
     perPlay: 10,
@@ -782,7 +782,7 @@ const QUIZZES = [
   },
   {
     id: 'flowers',
-    title: '사진 보고 꽃 이름 맞히기',
+    title: '꽃 이름 퀴즈',
     desc: '길가와 꽃집에서 본 그 꽃',
     category: '자연',
     perPlay: 10,
@@ -791,7 +791,7 @@ const QUIZZES = [
   },
   {
     id: 'fruits-veg',
-    title: '사진 보고 과일·채소 맞히기',
+    title: '과일·채소 퀴즈',
     desc: '마트에서 본 듯한데 이름이…',
     category: '자연',
     perPlay: 10,
@@ -800,7 +800,7 @@ const QUIZZES = [
   },
   {
     id: 'food-photos',
-    title: '사진 보고 음식 맞히기',
+    title: '음식 사진 퀴즈',
     desc: '세계 음식 사진, 이름은?',
     category: '음식',
     perPlay: 10,
@@ -809,7 +809,7 @@ const QUIZZES = [
   },
   {
     id: 'instruments',
-    title: '사진 보고 악기 맞히기',
+    title: '악기 사진 퀴즈',
     desc: '국악기부터 오케스트라 악기까지',
     category: '예술',
     perPlay: 10,
@@ -818,7 +818,7 @@ const QUIZZES = [
   },
   {
     id: 'game-chars',
-    title: '초성 보고 게임 캐릭터 맞히기',
+    title: '게임 캐릭터 초성 퀴즈',
     desc: '설명 한 줄로 떠올려 보세요',
     category: '게임·만화',
     perPlay: 10,
@@ -827,7 +827,7 @@ const QUIZZES = [
   },
   {
     id: 'anime-chars',
-    title: '초성 보고 만화 캐릭터 맞히기',
+    title: '만화 캐릭터 초성 퀴즈',
     desc: '어릴 때 보던 그 캐릭터, 이름은?',
     category: '게임·만화',
     perPlay: 10,
@@ -836,7 +836,7 @@ const QUIZZES = [
   },
   {
     id: 'catchmind',
-    title: '그림 보고 맞히기',
+    title: '그림 퀴즈 (캐치마인드)',
     desc: '캐치마인드처럼 한 획씩 그려지는 그림, 먼저 맞혀 보세요!',
     category: '재미',
     perPlay: 10,
@@ -846,7 +846,7 @@ const QUIZZES = [
   },
   {
     id: 'lol-champs',
-    title: '칭호 보고 롤 챔피언 맞히기',
+    title: '롤 챔피언 퀴즈',
     desc: '"구미호"는 누구? 리그 오브 레전드 챔피언 이름을 써 보세요',
     category: '게임·만화',
     perPlay: 10,
@@ -855,7 +855,7 @@ const QUIZZES = [
   },
   {
     id: 'melody',
-    title: '멜로디 듣고 곡 제목 맞히기',
+    title: '노래 맞히기 퀴즈 (멜로디)',
     desc: '클래식·민요 멜로디를 듣고 제목을 써 보세요 (소리 켜기!)',
     category: '음악',
     perPlay: 10,
@@ -865,7 +865,7 @@ const QUIZZES = [
   },
   {
     id: 'songs',
-    title: '가수·초성 보고 노래 제목 맞히기',
+    title: '노래 제목 초성 퀴즈',
     desc: '아이유부터 뉴진스까지, 초성만 보고 노래 제목을 떠올려 보세요',
     category: '음악',
     perPlay: 10,
@@ -874,7 +874,7 @@ const QUIZZES = [
   },
   {
     id: 'char-colors',
-    title: '색 조합 보고 캐릭터 맞히기',
+    title: '캐릭터 색 퀴즈',
     desc: '그림 없이 색깔만! 어떤 캐릭터일까요?',
     category: '게임·만화',
     perPlay: 10,
@@ -883,7 +883,7 @@ const QUIZZES = [
   },
   {
     id: 'plots',
-    title: '줄거리 보고 영화·드라마 맞히기',
+    title: '영화·드라마 줄거리 퀴즈',
     desc: '초성 힌트 없이 줄거리만 보고 제목을 맞혀 보세요',
     category: '연예',
     perPlay: 10,
@@ -892,7 +892,7 @@ const QUIZZES = [
   },
   {
     id: 'movie-ratings',
-    title: '영화 관람등급 맞히기',
+    title: '영화 관람등급 퀴즈',
     desc: '전체·12세·15세·청불 중 몇 세 관람가였을까요?',
     category: '연예',
     perPlay: 10,
@@ -902,7 +902,7 @@ const QUIZZES = [
   },
   {
     id: 'dialect',
-    title: '사투리 보고 표준어 맞히기',
+    title: '사투리 퀴즈',
     desc: '"정구지"가 뭐게? 지역 사투리를 표준어로 바꿔 보세요',
     category: '언어',
     perPlay: 10,
@@ -920,7 +920,7 @@ const QUIZZES = [
   },
   {
     id: 'mbti',
-    title: '성격 보고 MBTI 맞히기',
+    title: 'MBTI 맞히기 퀴즈',
     desc: '이 사람, 무슨 유형일까요?',
     category: '재미',
     perPlay: 10,
@@ -931,7 +931,7 @@ const QUIZZES = [
   {
     id: 'clock',
     guide: "'3시 15분'처럼 써 보세요 · '3:15'도 정답",
-    title: '시계 보고 시간 맞히기',
+    title: '시계 보는 법 퀴즈',
     desc: '"3시 15분"처럼 써 보세요. 풀 때마다 새 시계!',
     category: '수학',
     perPlay: 10,
