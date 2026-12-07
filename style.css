@@ -2170,3 +2170,6 @@ body { top: 0 !important; }
   font-weight: 700;
   text-align: center;
 }
+
+/* 소개 글 안의 다른 표기 안내 */
+.about-alt { font-size: 13px; color: var(--text-2); }

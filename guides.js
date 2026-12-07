@@ -63,10 +63,23 @@ function quizAboutHtml(quiz, all) {
     .filter((x) => x.id !== quiz.id && (x.category === quiz.category || x.format === quiz.format))
     .slice(0, 6);
 
+  // 사람들이 흔히 쓰는 '맞추기' 표기도 같이 적어 둔다.
+  // 맞춤법은 '맞히다'가 맞지만 검색은 '맞추기'로 하는 사람이 많아서,
+  // 틀린 말을 그냥 쓰는 대신 두 말의 차이를 알려 주는 문장으로 넣는다.
+  // 제목에 '맞춤법'·'보는 법'이 들어간 퀴즈는 문장이 어색해져서 빼고,
+  // '맞히기'가 들어간 제목은 그 자리만 '맞추기'로 바꿔 쓴다.
+  const subject = quiz.title.replace(/\s*\([^)]*\)\s*$/, '').replace(/\s*퀴즈$/, '').trim();
+  const altName = /맞춤법|보는 법|암산/.test(subject)
+    ? ''
+    : subject.includes('맞히기')
+      ? subject.replace('맞히기', '맞추기')
+      : `${subject} 맞추기`;
+
   return `<section class="about">
     <h2>${E(quiz.title)} 소개</h2>
     <p>${E(quiz.desc)}${/[.?!]$/.test(quiz.desc) ? '' : '.'} ${E(quiz.category)} 분야의 ${fmt}로, ${total} 문제 가운데 한 판에 ${per}문제가 무작위로 나와요.
       보기 중에 고르는 객관식이 아니라 정답을 직접 떠올려 써야 해서, 알고 있다고 생각했던 것도 의외로 헷갈릴 수 있어요.</p>
+    ${altName ? `<p class="about-alt">'${E(altName)}'라고 찾는 분도 많아요. 정답을 알아낸다는 뜻일 때는 '맞히다'가 맞는 말이고, '맞추다'는 두 가지를 나란히 놓고 비교한다는 뜻이에요. 그래도 '${E(altName)}'로 들어오셨다면 찾으시는 퀴즈가 맞습니다.</p>` : ''}
     <h3>푸는 방법</h3>
     <ul>${how.map((h) => `<li>${h}</li>`).join('')}</ul>
     ${samples}
