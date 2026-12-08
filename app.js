@@ -369,18 +369,26 @@ function renderHome() {
   app.innerHTML = `
     <section class="hero">
       <h1>보고, 떠올리고,<br>직접 써서 맞혀 보세요</h1>
-      <p>객관식 없이 정답을 직접 입력하는 퀴즈, 모일 때 쓰는 뽑기 게임, 1위 맞히기 랭킹</p>
+      <p>보기 없는 주관식 퀴즈 · 뽑기 게임 · 랭킹</p>
     </section>
     <section class="home-sec" data-sec="today"></section>
     <section class="home-sec" data-sec="wrong" hidden></section>
+    <section class="home-sec">
+      <div class="sec-head"><h2 class="sec-title">🎲 바로 하는 게임</h2><a class="sec-more" href="/games/">전체 ${GAMES.length}개 ›</a></div>
+      <div class="game-grid" data-row="popular-games"></div>
+    </section>
     <a class="make-strip" href="/make/">
       <b>✏️ 내 퀴즈 만들기</b>
       <span>문제와 정답만 적으면 끝. 주소로 친구한테 보내 보세요</span>
       <em data-role="madecount"></em>
     </a>
     <section class="home-sec">
-      <div class="sec-head"><h2 class="sec-title">🎲 인기 게임</h2><a class="sec-more" href="/games/">전체 보기 ›</a></div>
-      <div class="row" data-row="popular-games"></div>
+      <div class="sec-head"><h2 class="sec-title">🔥 인기 퀴즈</h2><a class="sec-more" href="/quizzes/">전체 ${QUIZZES.length}개 ›</a></div>
+      <div class="row" data-row="popular"></div>
+    </section>
+    <section class="home-sec">
+      <div class="sec-head"><h2 class="sec-title">✨ 새로 나온 퀴즈</h2><a class="sec-more" href="/quizzes/">전체 보기 ›</a></div>
+      <div class="row" data-row="new"></div>
     </section>
     <section class="home-sec">
       <div class="sec-head"><h2 class="sec-title">🔮 오늘의 운세</h2><a class="sec-more" href="/fortune/">전체 보기 ›</a></div>
@@ -392,20 +400,8 @@ function renderHome() {
       </div>
     </section>
     <section class="home-sec">
-      <div class="sec-head"><h2 class="sec-title">🔥 인기 퀴즈</h2><a class="sec-more" href="/quizzes/">전체 보기 ›</a></div>
-      <div class="row" data-row="popular"></div>
-    </section>
-    <section class="home-sec">
-      <div class="sec-head"><h2 class="sec-title">✨ 새로 나온 퀴즈</h2><a class="sec-more" href="/quizzes/">전체 보기 ›</a></div>
-      <div class="row" data-row="new"></div>
-    </section>
-    <section class="home-sec">
-      <div class="sec-head"><h2 class="sec-title">🏆 오늘의 랭킹 · 1위는?</h2><a class="sec-more" href="/rankings/">전체 보기 ›</a></div>
+      <div class="sec-head"><h2 class="sec-title">🏆 2·3위를 보고 1위 맞히기</h2><a class="sec-more" href="/rankings/">전체 보기 ›</a></div>
       <div class="rank-grid" data-row="rankings"></div>
-    </section>
-    <section class="home-sec">
-      <div class="sec-head"><h2 class="sec-title">🆕 새로 나온 게임</h2><a class="sec-more" href="/games/">전체 보기 ›</a></div>
-      <div class="row" data-row="new-games"></div>
     </section>
     <section class="about home-about">
       <h2>맞혀봐는 어떤 곳인가요?</h2>
@@ -536,9 +532,7 @@ function renderSections() {
   const rk = app.querySelector('[data-row="rankings"]');
   if (rk) rk.innerHTML = todaysRankings(4).map(rankCardHtml).join('');
   const popG = app.querySelector('[data-row="popular-games"]');
-  if (popG) popG.innerHTML = popularGames(plays, 8).map((g, i) => gameCardHtml(g, { rank: i + 1, plays })).join('');
-  const newG = app.querySelector('[data-row="new-games"]');
-  if (newG) newG.innerHTML = NEW_GAMES.map((id) => GAMES.find((g) => g.id === id)).filter(Boolean).map((g) => gameCardHtml(g, { plays })).join('');
+  if (popG) popG.innerHTML = popularGames(plays, 5).map((g, i) => gameCardHtml(g, { rank: i + 1, plays })).join('');
 }
 
 function renderGrid() {

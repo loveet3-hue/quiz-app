@@ -2535,3 +2535,19 @@ body { top: 0 !important; }
   .logo span { display: none; }
   .top-tabs a { padding: 0 6px; font-size: 12px; }
 }
+
+/* ── 홈: 게임을 큼직한 그리드로 ──
+   참여 집계를 보니 가장 많이 쓰이는 게 게임인데 가로 스크롤 줄에 묻혀 있었다.
+   퀴즈 줄(.row)은 가로 스크롤 그대로 둬서 화면에 리듬이 생기게 한다. */
+.game-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+@media (min-width: 720px) { .game-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.game-grid > * { scroll-snap-align: none; }
+/* 1등 게임은 한 줄을 다 쓰게 — 홈에 초점이 하나는 있어야 한다 */
+.game-grid > :first-child { grid-column: 1 / -1; }
+.game-grid > :first-child .cover { aspect-ratio: 16 / 9; }
+.game-grid > :first-child .card-title { font-size: 18px; }
+@media (min-width: 720px) { .game-grid > :first-child { grid-column: span 2; } }
