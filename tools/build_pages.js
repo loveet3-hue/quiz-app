@@ -63,7 +63,12 @@ function write(rel, html) {
   fs.writeFileSync(file, html);
 }
 
-const ogFile = (name) => (fs.existsSync(path.join(ROOT, 'og', name + '.jpg')) ? `${SITE}/og/${name}.jpg` : `${SITE}/og/home.jpg`);
+const missingOg = []; // 미리보기 그림이 없어 home.jpg 로 대신한 것들 (끝에 알려 줌)
+const ogFile = (name) => {
+  if (fs.existsSync(path.join(ROOT, 'og', name + '.jpg'))) return `${SITE}/og/${name}.jpg`;
+  if (!missingOg.includes(name)) missingOg.push(name);
+  return `${SITE}/og/home.jpg`;
+};
 const urls = [];
 
 // 홈 (검색엔진용으로 퀴즈 목록을 글로도 넣어 둠 — 화면은 앱이 다시 그림)
@@ -338,3 +343,7 @@ write(
 write('robots.txt', `User-agent: *\nAllow: /\nDisallow: /tools/\nDisallow: /admin/\n\nSitemap: ${SITE}/sitemap.xml\n`);
 
 console.log(`페이지 ${urls.length}개 만듦 (퀴즈 ${QUIZZES.length}, 게임 ${GAMES.length}, 랭킹 ${RANKINGS.length}) + 404.html, sitemap.xml, robots.txt`);
+if (missingOg.length) {
+  // 카톡 공유 카드와 검색 미리보기가 home.jpg 로 나온다. tools/og_saver.py 와 tools/og.html?only=... 로 만들 것
+  console.log(`\n미리보기 그림 없음 ${missingOg.length}개 (home.jpg 로 대신함): ${missingOg.join(', ')}`);
+}
