@@ -27,9 +27,14 @@ create table if not exists public.admin_try (
 create index if not exists admin_try_at_idx on public.admin_try (at desc);
 alter table public.admin_try enable row level security;
 
--- 비밀번호 확인. 틀리면 거기서 멈춘다
+-- (예전 판은 아무것도 안 돌려줬다. 돌려주는 꼴이 바뀌면 먼저 지워야 바꿀 수 있다)
+drop function if exists public.admin_check(text);
+
+-- 비밀번호 확인. 맞으면 빈 문자열, 틀리면 까닭을 돌려준다.
+-- ※ 예외(raise)를 쓰면 그 거래가 통째로 되돌려져서 '틀렸다'는 기록까지 사라진다.
+--    그래서 여기선 예외 대신 글귀를 돌려주고, 부르는 쪽이 {ok:false}로 내보낸다.
 create or replace function public.admin_check(p_pw text)
-returns void
+returns text
 language plpgsql
 security definer
 set search_path = public
@@ -40,22 +45,25 @@ declare
 begin
   select count(*) into v_bad
     from admin_try t where not t.ok and t.at > now() - interval '10 minutes';
-  if v_bad >= 10 then
-    raise exception '잠시 뒤에 다시 해 주세요';
+
+  -- 찍어 보는 사람을 느리게 만든다. 맞는 비밀번호는 막지 않으니 관리자가 잠기지 않는다
+  if v_bad >= 5 then
+    perform pg_sleep(least(v_bad * 0.3, 3));
   end if;
 
   select pw_hash into v_hash from admin_secret where id = 1;
   if v_hash is null then
-    raise exception '관리 비밀번호가 아직 정해지지 않았어요';
+    return '관리 비밀번호가 아직 정해지지 않았어요';
   end if;
 
   if v_hash <> encode(sha256(convert_to(coalesce(p_pw, ''), 'UTF8')), 'hex') then
     insert into admin_try (ok) values (false);
-    raise exception '비밀번호가 맞지 않아요';
+    return '비밀번호가 맞지 않아요';
   end if;
 
   insert into admin_try (ok) values (true);
   delete from admin_try where at < now() - interval '1 day';
+  return '';
 end;
 $$;
 
@@ -70,8 +78,12 @@ declare
   v_cmts   json;
   v_quizzes json;
   v_recent json;
+  v_err    text;
 begin
-  perform admin_check(p_pw);
+  v_err := admin_check(p_pw);
+  if v_err <> '' then
+    return json_build_object('ok', false, 'error', v_err);
+  end if;
 
   select coalesce(json_agg(row_to_json(t)), '[]'::json) into v_cmts
   from (
@@ -102,6 +114,7 @@ begin
   ) t;
 
   return json_build_object(
+    'ok', true,
     'reported_comments', v_cmts,
     'reported_quizzes', v_quizzes,
     'recent_quizzes', v_recent,
@@ -125,8 +138,13 @@ language plpgsql
 security definer
 set search_path = public
 as $$
+declare
+  v_err text;
 begin
-  perform admin_check(p_pw);
+  v_err := admin_check(p_pw);
+  if v_err <> '' then
+    return json_build_object('ok', false, 'error', v_err);
+  end if;
 
   if p_do = 'show' then
     update comments set hidden = false, reports = 0 where id = p_id;
@@ -135,7 +153,7 @@ begin
   elsif p_do = 'delete' then
     delete from comments where id = p_id;
   else
-    raise exception '무슨 일을 할지 알 수 없어요';
+    return json_build_object('ok', false, 'error', '무슨 일을 할지 알 수 없어요');
   end if;
 
   return json_build_object('ok', true);
@@ -149,8 +167,13 @@ language plpgsql
 security definer
 set search_path = public
 as $$
+declare
+  v_err text;
 begin
-  perform admin_check(p_pw);
+  v_err := admin_check(p_pw);
+  if v_err <> '' then
+    return json_build_object('ok', false, 'error', v_err);
+  end if;
 
   if p_do = 'show' then
     update user_quiz set hidden = false, reports = 0 where code = p_code;
@@ -161,14 +184,14 @@ begin
     delete from comments    where quiz_id = 'u-' || p_code;
     delete from score_hist  where quiz_id = 'u-' || p_code;
   else
-    raise exception '무슨 일을 할지 알 수 없어요';
+    return json_build_object('ok', false, 'error', '무슨 일을 할지 알 수 없어요');
   end if;
 
   return json_build_object('ok', true);
 end;
 $$;
 
-revoke all on function public.admin_check(text)                from public;
+revoke all on function public.admin_check(text)                 from public;
 revoke all on function public.admin_board(text)                from public;
 revoke all on function public.admin_comment(text, bigint, text) from public;
 revoke all on function public.admin_quiz(text, text, text)      from public;
