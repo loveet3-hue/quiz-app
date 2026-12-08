@@ -3,6 +3,15 @@ const CONFIG = {
   // 익명 참여 수 집계 서버 (Apps Script 웹 앱, count_server/). 비우면 집계·인기순 정렬을 안 함.
   COUNT_API: 'https://script.google.com/macros/s/AKfycbxwiyNDSkizFdIYR9GHn5Ps1LmoMxxjaiR9U0gusBWb4IsVhHYW3Pa90_VsiSbQ_7G3/exec',
 
+  // 수파베이스 (점수 분포 → 상위 %, 나중에 댓글·퀴즈 만들기).
+  // anon 키는 브라우저에 실리는 공개용 키다. 표마다 RLS를 켜고 쓰기는 함수로만 열어 둔다
+  // (supabase/schema.sql). service_role 키는 절대 여기 넣지 않는다.
+  // 비워 두면 상위 %를 아예 안 보여 준다.
+  SUPABASE: {
+    url: '',
+    key: '',
+  },
+
   // 광고 (Google 애드센스). 승인 후 client와 슬롯 번호를 넣으면 실제 광고가 나온다.
   ADS: {
     client: 'ca-pub-3499693117852626', // 애드센스 게시자 번호 (광고 단위 번호는 아래 slots에)

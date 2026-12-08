@@ -2233,3 +2233,13 @@ body { top: 0 !important; }
 }
 .timer.urgent { background: var(--bad-soft); color: var(--bad); }
 .result-setting { margin: 10px 0 0; font-size: 13px; color: var(--text-3); }
+
+/* 상위 % */
+.rank-line {
+  margin: 10px 0 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--primary);
+}
+.rank-line b { font-size: 19px; }
+.rank-line span { font-weight: 400; font-size: 13px; color: var(--text-3); }

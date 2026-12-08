@@ -183,6 +183,29 @@ const fmtCount = (n) => (n >= 10000 ? `${(n / 10000).toFixed(n >= 100000 ? 0 : 1
 
 const adsOn = () => typeof CONFIG !== 'undefined' && CONFIG.ADS && !!CONFIG.ADS.client;
 
+/* ───────── 수파베이스 (상위 %) ───────── */
+// 한 판이 끝나면 점수를 보내고, 그 점수가 상위 몇 %인지 받아 온다.
+// 누가 풀었는지는 보내지 않는다 (퀴즈 id, 문제 수, 맞힌 개수뿐).
+const sbOn = () => typeof CONFIG !== 'undefined' && !!CONFIG.SUPABASE?.url && !!CONFIG.SUPABASE?.key;
+
+async function sbCall(fn, body) {
+  if (!sbOn()) return null;
+  const { url, key } = CONFIG.SUPABASE;
+  try {
+    const res = await fetch(`${url.replace(/\/$/, '')}/rest/v1/rpc/${fn}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: key, Authorization: `Bearer ${key}` },
+      body: JSON.stringify(body || {}),
+    });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null; // 서버가 막혀도 퀴즈는 그대로 돌아가야 한다
+  }
+}
+
+const reportScore = (quizId, total, score) => sbCall('report_score', { p_quiz: quizId, p_total: total, p_score: score });
+
 function adHtml(name) {
   const ads = typeof CONFIG !== 'undefined' ? CONFIG.ADS : null;
   if (!ads) return '';
@@ -1056,6 +1079,7 @@ function renderResult() {
         !prev ? '첫 기록이에요' : isBest ? `최고 기록 갱신! (이전 ${prev.best} / ${prev.total})` : `내 최고 기록 ${prev.best} / ${prev.total}`
       }</p>
       ${timeLine}
+      ${sbOn() ? '<p class="rank-line" data-role="rank" hidden></p>' : ''}
       <p class="result-setting">${total}문제${play.timer ? ` · 한 문제 ${play.timer}초` : ''}${play.wrongOnly ? ' · 오답 노트' : ''}</p>
     </section>
     <div class="result-actions">
@@ -1097,13 +1121,28 @@ function renderResult() {
       nav(quiz.format ? `/quizzes/${quiz.format}/` : '/quizzes/');
     })
   );
-  app.querySelector('[data-act="share"]').addEventListener('click', () => share(quiz, score, total));
+  app.querySelector('[data-act="share"]').addEventListener('click', () => share(quiz, score, total, play?.rank));
   fillAds();
   window.scrollTo(0, 0);
+
+  // 상위 %는 서버에서 받아 와서 나중에 채운다 (못 받아도 화면은 그대로)
+  if (sbOn()) {
+    const mine = play;
+    reportScore(quiz.id, total, score).then((r) => {
+      if (!r || play !== mine) return; // 그 사이 다른 화면으로 갔으면 그만둔다
+      const el = app.querySelector('[data-role="rank"]');
+      if (!el) return;
+      play.rank = r.percent;
+      el.hidden = false;
+      el.innerHTML = r.plays > 1
+        ? `상위 <b>${r.percent}%</b> <span>· 지금까지 ${r.plays.toLocaleString('ko-KR')}판</span>`
+        : '<span>이 설정으로 푼 첫 번째 사람이에요!</span>';
+    });
+  }
 }
 
-function share(quiz, score, total) {
-  const text = `'${quiz.title}' ${total}문제 중 ${score}개 맞혔어요! 너도 해볼래?`;
+function share(quiz, score, total, rank) {
+  const text = `'${quiz.title}' ${total}문제 중 ${score}개 맞혔어요!${rank ? ` (상위 ${rank}%)` : ''} 너도 해볼래?`;
   shareBox(app.querySelector('.result-actions'), text, quizUrl(quiz.id));
 }
 
