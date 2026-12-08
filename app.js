@@ -131,7 +131,7 @@ function toast(msg) {
   toastTimer = setTimeout(() => el.classList.remove('show'), 2000);
 }
 
-const quizUrl = (id) => `${location.origin}/q/${id}/`;
+const quizUrl = (id) => `${location.origin}${id.startsWith('u-') ? `/u/${id.slice(2)}` : `/q/${id}`}/`;
 
 /* ───────── 참여 수 (익명 집계) ───────── */
 // 퀴즈를 끝까지 풀면 퀴즈 id만 보낸다. 같은 기기에서 같은 퀴즈는 하루 한 번만 센다.
@@ -373,6 +373,11 @@ function renderHome() {
     </section>
     <section class="home-sec" data-sec="today"></section>
     <section class="home-sec" data-sec="wrong" hidden></section>
+    <a class="make-strip" href="/make/">
+      <b>✏️ 내 퀴즈 만들기</b>
+      <span>문제와 정답만 적으면 끝. 주소로 친구한테 보내 보세요</span>
+      <em data-role="madecount"></em>
+    </a>
     <section class="home-sec">
       <div class="sec-head"><h2 class="sec-title">🎲 인기 게임</h2><a class="sec-more" href="/games/">전체 보기 ›</a></div>
       <div class="row" data-row="popular-games"></div>
@@ -416,6 +421,11 @@ function renderHome() {
   fillAds();
   counts.refresh().then((fresh) => {
     if (fresh && app.querySelector('[data-row="popular"]') && !play) renderSections();
+  });
+  // 만든 퀴즈가 몇 개인지 띠에 적어 준다 (못 받아오면 그냥 빈칸)
+  sbCall('list_user_quizzes', { p_sort: 'new', p_limit: 1, p_offset: 0 }).then((r) => {
+    const el = app.querySelector('[data-role="madecount"]');
+    if (el && r && r.total) el.textContent = `${r.total.toLocaleString('ko-KR')}개`;
   });
 }
 
@@ -877,8 +887,10 @@ function renderStart(id) {
       ${left ? `<button class="btn block ghost" data-act="wrong">✏️ 못 맞힌 ${left}문제만 풀기</button>` : ''}
       ${mine ? `<p class="start-mine">내 최고 기록 ${mine.best} / ${mine.total}${bestTimeLine(mine)}</p>` : ''}
     </section>
+    ${quiz.userMade ? userQuizBarHtml(quiz) : ''}
+    ${quiz.userMade && new URLSearchParams(location.search).get('new') === '1' ? justMadeHtml(quiz) : ''}
     ${quiz.noAds ? '' : adHtml('start')}
-    ${quizAboutHtml(quiz, QUIZZES)}
+    ${quiz.userMade ? '' : quizAboutHtml(quiz, QUIZZES)}
     ${sbOn() ? commentsHtml() : ''}
   `;
 
@@ -896,7 +908,18 @@ function renderStart(id) {
   });
   app.querySelector('[data-act="go"]').addEventListener('click', () => startQuiz(quiz.id, { count, timer }));
   app.querySelector('[data-act="wrong"]')?.addEventListener('click', () => startQuiz(quiz.id, { wrongOnly: true, timer }));
-  app.querySelector('[data-act="home"]').addEventListener('click', () => nav(quiz.format ? `/quizzes/${quiz.format}/` : '/quizzes/'));
+  app.querySelector('[data-act="home"]').addEventListener('click', () => nav(quiz.userMade ? '/made/' : quiz.format ? `/quizzes/${quiz.format}/` : '/quizzes/'));
+  if (quiz.userMade) {
+    wireUserQuizBar(quiz);
+    const box = app.querySelector('.umade-link');
+    box?.querySelector('[data-act="ucopy"]').addEventListener('click', (e) => {
+      const input = box.querySelector('input');
+      input.select();
+      navigator.clipboard?.writeText(input.value).catch(() => { try { document.execCommand('copy'); } catch { /* 무시 */ } });
+      e.target.textContent = '복사됨!';
+      setTimeout(() => { e.target.textContent = '복사'; }, 1500);
+    });
+  }
   wireComments(quiz.id);
   fillAds();
   window.scrollTo(0, 0);
@@ -1058,7 +1081,7 @@ function renderQuestion() {
       ${q.credit || quiz.credit ? `<p class="credit">${esc(q.credit || quiz.credit)}</p>` : ''}
       ${translatedAnswerHtml(q)}
     </div>
-    ${quizAboutHtml(quiz, QUIZZES)}
+    ${quiz.userMade ? '' : quizAboutHtml(quiz, QUIZZES)}
   `;
 
   // 다음 문제 사진 미리 받아두기
@@ -1364,6 +1387,356 @@ function formatTime(ms) {
   return s < 60 ? `${s.toFixed(1)}초` : `${Math.floor(s / 60)}분 ${Math.round(s % 60)}초`;
 }
 
+/* ───────── 내가 만든 퀴즈 ───────── */
+// 로그인은 없다. 퀴즈를 만들면 '관리 열쇠'(무작위 글자)를 받아 이 기기에 적어 두고,
+// 지울 때 그 열쇠를 서버에 보낸다. 서버는 열쇠를 sha256으로 바꿔서만 갖고 있다.
+// 자세한 이유는 supabase/user_quiz.sql 맨 위에.
+
+const MAKE_MIN = 3;
+const MAKE_MAX = 20;
+
+// 이 기기에서 만든 퀴즈 (코드 + 관리 열쇠)
+const mine = {
+  all() {
+    try {
+      const v = JSON.parse(localStorage.getItem('quiz-mine') || '[]');
+      return Array.isArray(v) ? v : [];
+    } catch { return []; }
+  },
+  add(rec) {
+    const list = mine.all().filter((m) => m.code !== rec.code);
+    list.unshift(rec);
+    try { localStorage.setItem('quiz-mine', JSON.stringify(list.slice(0, 50))); } catch { /* 무시 */ }
+  },
+  drop(code) {
+    try { localStorage.setItem('quiz-mine', JSON.stringify(mine.all().filter((m) => m.code !== code))); } catch { /* 무시 */ }
+  },
+  key(code) { return mine.all().find((m) => m.code === code)?.key || ''; },
+};
+
+function newEditKey() {
+  const abc = 'abcdefghijkmnpqrstuvwxyz23456789';
+  const buf = new Uint32Array(20);
+  (crypto || window.crypto).getRandomValues(buf);
+  return [...buf].map((n) => abc[n % abc.length]).join('');
+}
+
+// 만든 퀴즈를 사이트가 아는 퀴즈 모양으로 바꿔 QUIZZES 에 끼워 넣는다.
+// 이렇게 해 두면 푸는 화면·기록·오답 노트·댓글·상위 %가 그대로 다 돌아간다.
+function adoptUserQuiz(data) {
+  const id = `u-${data.code}`;
+  const quiz = {
+    id,
+    title: data.title,
+    desc: data.intro || `${data.nickname} 님이 만든 퀴즈`,
+    category: '만든 퀴즈',
+    perPlay: Math.min(10, data.items.length),
+    userMade: true,
+    maker: data.nickname,
+    code: data.code,
+    plays: data.plays,
+    questions: data.items.map((q) => ({
+      text: q.ask,
+      answer: q.answer,
+      alias: Array.isArray(q.alts) && q.alts.length ? q.alts : undefined,
+      hint: q.hint || undefined,
+    })),
+  };
+  const at = QUIZZES.findIndex((q) => q.id === id);
+  if (at >= 0) QUIZZES[at] = quiz;
+  else QUIZZES.push(quiz);
+  return quiz;
+}
+
+/* ── 만들기 화면 ── */
+
+function makeRowHtml(i) {
+  return `
+    <li class="mk-row" data-i="${i}">
+      <div class="mk-row-head"><b>${i + 1}번</b><button type="button" class="link-btn" data-act="del">빼기</button></div>
+      <input class="mk-ask" type="text" maxlength="120" placeholder="문제 (예: 우리 반에서 키가 제일 큰 사람은?)" aria-label="${i + 1}번 문제">
+      <input class="mk-ans" type="text" maxlength="30" placeholder="정답" aria-label="${i + 1}번 정답">
+      <details class="mk-more">
+        <summary>다른 정답 · 힌트 넣기</summary>
+        <input class="mk-alt" type="text" maxlength="180" placeholder="같이 맞다고 볼 답 (쉼표로 나눠서, 5개까지)" aria-label="${i + 1}번 다른 정답">
+        <input class="mk-hint" type="text" maxlength="40" placeholder="힌트 (안 쓰면 초성이 힌트로 나가요)" aria-label="${i + 1}번 힌트">
+      </details>
+    </li>`;
+}
+
+function renderMake() {
+  play = null;
+  document.title = '퀴즈 만들기 · 맞혀봐';
+  const my = mine.all();
+
+  app.innerHTML = `
+    <div class="play-head">
+      <a class="icon-btn" href="/made/" aria-label="만든 퀴즈 목록으로">←</a>
+      <h1 class="page-title">✏️ 퀴즈 만들기</h1>
+    </div>
+    <p class="mk-lead">문제와 정답만 쓰면 바로 퀴즈가 돼요. 주소가 하나 나오니까 친구들한테 보내 보세요.</p>
+
+    <section class="mk-card">
+      <label class="mk-label" for="mk-title">제목</label>
+      <input id="mk-title" class="mk-title" type="text" maxlength="30" placeholder="예: 우리 반만 아는 퀴즈">
+      <label class="mk-label" for="mk-intro">한 줄 설명 <small>(안 써도 돼요)</small></label>
+      <input id="mk-intro" class="mk-intro" type="text" maxlength="60" placeholder="예: 3반 친구들만 맞힐 수 있음">
+      <label class="mk-label" for="mk-nick">내 이름</label>
+      <input id="mk-nick" class="mk-nick" type="text" maxlength="12" placeholder="보여질 이름" value="${esc(nickStore.get())}">
+    </section>
+
+    <section class="mk-card">
+      <div class="mk-head"><h2>문제</h2><span class="mk-count" data-role="n"></span></div>
+      <ul class="mk-list" data-role="rows"></ul>
+      <button type="button" class="btn block ghost" data-act="add">+ 문제 더하기</button>
+    </section>
+
+    <p class="mk-warn">이름·학교·전화번호처럼 누군지 알 수 있는 건 적지 마세요. 욕설과 링크는 올라가지 않아요. 만든 퀴즈는 누구나 볼 수 있어요.</p>
+    <p class="mk-err" data-role="mkerr" role="alert"></p>
+    <button class="btn block big" data-act="save">퀴즈 만들기</button>
+
+    ${my.length ? `
+    <section class="mk-card">
+      <h2 class="mk-mine-title">이 기기에서 만든 퀴즈</h2>
+      <ul class="mk-mine">
+        ${my.map((m) => `<li><a href="/u/${esc(m.code)}/">${esc(m.title)}</a><button type="button" class="link-btn danger" data-del="${esc(m.code)}">지우기</button></li>`).join('')}
+      </ul>
+    </section>` : ''}
+    ${SITE_FOOT}
+  `;
+
+  const rows = app.querySelector('[data-role="rows"]');
+  const nEl = app.querySelector('[data-role="n"]');
+  const err = app.querySelector('[data-role="mkerr"]');
+
+  const paint = () => {
+    [...rows.children].forEach((li, i) => {
+      li.dataset.i = i;
+      li.querySelector('.mk-row-head b').textContent = `${i + 1}번`;
+      li.querySelector('[data-act="del"]').hidden = rows.children.length <= MAKE_MIN;
+    });
+    nEl.textContent = `${rows.children.length} / ${MAKE_MAX}개`;
+    app.querySelector('[data-act="add"]').disabled = rows.children.length >= MAKE_MAX;
+  };
+  const addRow = () => {
+    if (rows.children.length >= MAKE_MAX) return;
+    rows.insertAdjacentHTML('beforeend', makeRowHtml(rows.children.length));
+    paint();
+  };
+  for (let i = 0; i < MAKE_MIN; i++) addRow();
+
+  app.querySelector('[data-act="add"]').addEventListener('click', () => {
+    addRow();
+    rows.lastElementChild.querySelector('.mk-ask').focus();
+  });
+  rows.addEventListener('click', (e) => {
+    if (!e.target.closest('[data-act="del"]')) return;
+    if (rows.children.length <= MAKE_MIN) return;
+    e.target.closest('.mk-row').remove();
+    paint();
+  });
+
+  app.querySelectorAll('[data-del]').forEach((b) => {
+    b.addEventListener('click', async () => {
+      const code = b.dataset.del;
+      if (!confirm('이 퀴즈를 지울까요? 되돌릴 수 없어요.')) return;
+      b.disabled = true;
+      const r = await sbTry('delete_user_quiz', { p_code: code, p_key: mine.key(code) });
+      if (!r.ok) {
+        b.disabled = false;
+        alert(r.error);
+        return;
+      }
+      mine.drop(code);
+      renderMake();
+    });
+  });
+
+  const save = app.querySelector('[data-act="save"]');
+  save.addEventListener('click', async () => {
+    err.textContent = '';
+    const title = app.querySelector('.mk-title').value.trim();
+    const intro = app.querySelector('.mk-intro').value.trim();
+    const nick = app.querySelector('.mk-nick').value.trim();
+    if (title.length < 2) return void (err.textContent = '제목을 두 글자 넘게 적어 주세요');
+    if (!nick) return void (err.textContent = '이름을 적어 주세요');
+
+    const items = [];
+    for (const li of rows.children) {
+      const ask = li.querySelector('.mk-ask').value.trim();
+      const answer = li.querySelector('.mk-ans').value.trim();
+      const n = Number(li.dataset.i) + 1;
+      if (ask.length < 2) return void (err.textContent = `${n}번 문제를 적어 주세요`);
+      if (!answer) return void (err.textContent = `${n}번 정답을 적어 주세요`);
+      items.push({
+        ask,
+        answer,
+        alts: li.querySelector('.mk-alt').value.split(',').map((s) => s.trim()).filter(Boolean).slice(0, 5),
+        hint: li.querySelector('.mk-hint').value.trim(),
+      });
+    }
+    if (items.length < MAKE_MIN) return void (err.textContent = `문제를 ${MAKE_MIN}개 넘게 넣어 주세요`);
+
+    save.disabled = true;
+    save.textContent = '만드는 중…';
+    const key = newEditKey();
+    const r = await sbTry('create_user_quiz', { p_title: title, p_intro: intro, p_nick: nick, p_key: key, p_items: items });
+    save.disabled = false;
+    save.textContent = '퀴즈 만들기';
+    if (!r.ok) {
+      err.textContent = r.error;
+      err.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      return;
+    }
+    nickStore.save(nick);
+    mine.add({ code: r.data.code, title, key, at: Date.now() });
+    nav(`/u/${r.data.code}/?new=1`);
+  });
+
+  fillAds();
+  window.scrollTo(0, 0);
+}
+
+/* ── 만든 퀴즈 목록 ── */
+
+const madeState = { sort: 'new' };
+
+function madeCardHtml(q) {
+  return `
+    <a class="made-card" href="/u/${esc(q.code)}/">
+      <b class="made-title">${esc(q.title)}</b>
+      ${q.intro ? `<span class="made-intro">${esc(q.intro)}</span>` : ''}
+      <span class="made-meta">${esc(q.nickname)} · ${q.n}문제 · ${q.plays.toLocaleString('ko-KR')}번 풀었어요</span>
+    </a>`;
+}
+
+async function renderMade() {
+  play = null;
+  document.title = '친구가 만든 퀴즈 · 맞혀봐';
+  app.innerHTML = `
+    <section class="hero">
+      <h1>만든 퀴즈</h1>
+      <p>누구나 문제를 내고, 누구나 풀 수 있어요</p>
+    </section>
+    <a class="btn block big" href="/make/">✏️ 내 퀴즈 만들기</a>
+    <div class="chips" role="group" aria-label="정렬">
+      <button class="chip" data-sort="new" aria-pressed="${madeState.sort === 'new'}">최신순</button>
+      <button class="chip" data-sort="hot" aria-pressed="${madeState.sort === 'hot'}">많이 푼 순</button>
+    </div>
+    <div class="made-grid" data-role="made"><p class="made-empty">불러오는 중…</p></div>
+    ${adHtml('homeBottom')}
+    ${SITE_FOOT}
+  `;
+
+  const box = app.querySelector('[data-role="made"]');
+  app.querySelectorAll('[data-sort]').forEach((b) => {
+    b.addEventListener('click', () => {
+      madeState.sort = b.dataset.sort;
+      renderMade();
+    });
+  });
+
+  const r = await sbCall('list_user_quizzes', { p_sort: madeState.sort, p_limit: 30, p_offset: 0 });
+  if (!app.querySelector('[data-role="made"]')) return;
+  if (!r) {
+    box.innerHTML = '<p class="made-empty">지금은 목록을 불러올 수 없어요</p>';
+  } else if (!r.items.length) {
+    box.innerHTML = '<p class="made-empty">아직 만든 퀴즈가 없어요. 첫 퀴즈를 만들어 보세요!</p>';
+  } else {
+    box.innerHTML = r.items.map(madeCardHtml).join('');
+  }
+  fillAds();
+}
+
+/* ── 만든 퀴즈 풀기 (/u/<코드>/) ── */
+
+async function renderUserQuiz(code) {
+  play = null;
+  const known = QUIZZES.find((q) => q.id === `u-${code}`);
+  if (!known) {
+    document.title = '퀴즈 불러오는 중 · 맞혀봐';
+    app.innerHTML = `
+      <div class="play-head">
+        <a class="icon-btn" href="/made/" aria-label="만든 퀴즈 목록으로">←</a>
+        <span class="counter">퀴즈</span>
+      </div>
+      <p class="made-empty">불러오는 중…</p>`;
+  }
+
+  const data = known || (await sbCall('get_user_quiz', { p_code: code }));
+  if (location.pathname.replace(/\/+$/, '') !== `/u/${code}`) return; // 그 사이 딴 데로 갔으면 그만
+  if (!known) {
+    if (!data || !data.ok) {
+      document.title = '없는 퀴즈 · 맞혀봐';
+      app.innerHTML = `
+        <div class="play-head">
+          <a class="icon-btn" href="/made/" aria-label="만든 퀴즈 목록으로">←</a>
+          <span class="counter">퀴즈</span>
+        </div>
+        <section class="mk-card">
+          <p class="made-empty">${data ? '없는 퀴즈예요. 지워졌거나 신고를 받아 가려졌을 수 있어요.' : '지금은 불러올 수 없어요. 잠시 뒤에 다시 해 주세요.'}</p>
+          <a class="btn block" href="/made/">만든 퀴즈 보러 가기</a>
+        </section>`;
+      return;
+    }
+    adoptUserQuiz(data);
+  }
+  sbCall('bump_user_quiz', { p_code: code });
+  renderStart(`u-${code}`);
+}
+
+// 만든 퀴즈 시작 화면 아래에 붙는 줄 (만든 사람 · 신고 · 내 것이면 지우기)
+function userQuizBarHtml(quiz) {
+  const isMine = !!mine.key(quiz.code);
+  return `
+    <div class="umade-bar">
+      <span>✏️ ${esc(quiz.maker)} 님이 만든 퀴즈</span>
+      <span class="umade-acts">
+        ${isMine ? `<button type="button" class="link-btn danger" data-act="udel">지우기</button>` : ''}
+        <button type="button" class="link-btn" data-act="ureport">신고</button>
+      </span>
+    </div>`;
+}
+
+function wireUserQuizBar(quiz) {
+  app.querySelector('[data-act="ureport"]')?.addEventListener('click', async (e) => {
+    if (reported.has(`u${quiz.code}`)) return void alert('이미 신고한 퀴즈예요');
+    if (!confirm('이 퀴즈를 신고할까요?')) return;
+    e.target.disabled = true;
+    await sbTry('report_user_quiz', { p_code: quiz.code });
+    reported.add(`u${quiz.code}`);
+    e.target.textContent = '신고함';
+  });
+  app.querySelector('[data-act="udel"]')?.addEventListener('click', async (e) => {
+    if (!confirm('내 퀴즈를 지울까요? 되돌릴 수 없어요.')) return;
+    e.target.disabled = true;
+    const r = await sbTry('delete_user_quiz', { p_code: quiz.code, p_key: mine.key(quiz.code) });
+    if (!r.ok) {
+      e.target.disabled = false;
+      alert(r.error);
+      return;
+    }
+    mine.drop(quiz.code);
+    const at = QUIZZES.findIndex((q) => q.id === quiz.id);
+    if (at >= 0) QUIZZES.splice(at, 1);
+    nav('/made/');
+  });
+}
+
+// 막 만든 사람에게 주소를 알려 주는 칸
+function justMadeHtml(quiz) {
+  return `
+    <section class="umade-new">
+      <h2>🎉 퀴즈가 만들어졌어요!</h2>
+      <p>이 주소를 친구한테 보내면 바로 풀 수 있어요.</p>
+      <div class="umade-link">
+        <input type="text" readonly value="https://quizbwa.co.kr/u/${esc(quiz.code)}/" aria-label="퀴즈 주소">
+        <button type="button" class="btn" data-act="ucopy">복사</button>
+      </div>
+      <p class="umade-note">이 기기에서만 이 퀴즈를 지울 수 있어요. 브라우저 기록을 지우면 지울 수 없게 되니, 주소를 어딘가에 적어 두세요.</p>
+    </section>`;
+}
+
 /* ───────── 주소 따라 화면 바꾸기 ───────── */
 // 주소: /  ·  /q/<퀴즈>/  ·  /games/  ·  /game/<게임>/   (예전 #/… 주소는 자동으로 바꿔 줌)
 
@@ -1390,7 +1763,9 @@ function route() {
   const q = path.match(/^\/q\/([\w-]+)$/);
   const g = path.match(/^\/game\/([\w-]+)$/);
   const r = path.match(/^\/ranking\/([\w-]+)$/);
-  const tab = g || path === '/games' ? 'games' : r || path === '/rankings' ? 'rank' : q || path.startsWith('/quizzes') ? 'quiz' : isFortunePath(path) ? 'fortune' : 'home';
+  const u = path.match(/^\/u\/([a-z0-9]{4,12})$/);
+  const made = u || path === '/made' || path === '/make';
+  const tab = made ? 'made' : g || path === '/games' ? 'games' : r || path === '/rankings' ? 'rank' : q || path.startsWith('/quizzes') ? 'quiz' : isFortunePath(path) ? 'fortune' : 'home';
   document.querySelectorAll('.top-tabs a').forEach((el) => {
     if (el.dataset.tab === tab) el.setAttribute('aria-current', 'page');
     else el.removeAttribute('aria-current');
@@ -1405,6 +1780,13 @@ function route() {
     // 홈의 오답 노트 카드(?wrong=1)는 고르는 화면 없이 바로 시작한다
     if (new URLSearchParams(location.search).get('wrong') === '1') startQuiz(q[1], { wrongOnly: true });
     else renderStart(q[1]);
+  }
+  else if (u) {
+    renderUserQuiz(u[1]);
+  } else if (path === '/made') {
+    renderMade();
+  } else if (path === '/make') {
+    renderMake();
   }
   else if (r) {
     play = null;

@@ -2306,3 +2306,136 @@ body { top: 0 !important; }
 .cmt-body-text { margin: 0; font-size: 15px; line-height: 1.6; word-break: break-word; white-space: pre-wrap; }
 .cmt-empty { padding: 18px 2px; font-size: 14px; color: var(--text-3); text-align: center; }
 .cmt-more { margin-top: 12px; }
+
+/* ───────── 퀴즈 만들기 ───────── */
+
+/* 홈의 만들기 띠 */
+.make-strip {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 10px;
+  margin: 0 0 22px;
+  padding: 16px 18px;
+  border: 1px solid var(--primary);
+  border-radius: var(--radius);
+  background: var(--primary-soft);
+  color: var(--text);
+  text-decoration: none;
+}
+.make-strip b { grid-column: 1; font-size: 17px; }
+.make-strip span { grid-column: 1; font-size: 13px; color: var(--text-2); line-height: 1.5; }
+.make-strip em {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+  align-self: center;
+  font-style: normal;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--primary);
+  white-space: nowrap;
+}
+
+.mk-lead { margin: 0 0 18px; font-size: 14px; color: var(--text-2); line-height: 1.6; }
+.mk-card {
+  margin: 0 0 16px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.mk-card h2 { margin: 0; font-size: 16px; }
+.mk-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 12px; }
+.mk-count { font-size: 13px; color: var(--text-3); }
+.mk-label { display: block; margin: 12px 0 6px; font-size: 13px; font-weight: 700; color: var(--text-2); }
+.mk-label:first-child { margin-top: 0; }
+.mk-label small { font-weight: 500; color: var(--text-3); }
+.mk-card input[type="text"],
+.mk-row input[type="text"] {
+  width: 100%;
+  padding: 11px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 15px;
+  font-family: inherit;
+}
+.mk-card input[type="text"]:focus,
+.mk-row input[type="text"]:focus { outline: 2px solid var(--primary); outline-offset: -1px; }
+
+.mk-list { list-style: none; margin: 0 0 12px; padding: 0; }
+.mk-row {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 14px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+}
+.mk-list > .mk-row:last-child { border-bottom: 0; padding-bottom: 0; margin-bottom: 0; }
+.mk-row-head { display: flex; align-items: center; justify-content: space-between; font-size: 13px; color: var(--text-3); }
+.mk-row-head b { color: var(--text-2); }
+.mk-more > summary { margin-top: 2px; font-size: 13px; color: var(--text-3); cursor: pointer; }
+.mk-more[open] > summary { margin-bottom: 8px; }
+.mk-more input { margin-bottom: 8px; }
+.mk-more input:last-child { margin-bottom: 0; }
+
+.mk-warn { margin: 0 0 12px; font-size: 12px; color: var(--text-3); line-height: 1.6; }
+.mk-err { margin: 0 0 10px; font-size: 14px; font-weight: 700; color: var(--bad); }
+.mk-err:empty { margin: 0; }
+.mk-mine-title { margin: 0 0 10px !important; font-size: 15px !important; }
+.mk-mine { list-style: none; margin: 0; padding: 0; }
+.mk-mine li { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.mk-mine li:last-child { border-bottom: 0; }
+.mk-mine a { flex: 1; color: var(--text); text-decoration: none; font-weight: 600; }
+.link-btn.danger { color: var(--bad); }
+
+/* 만든 퀴즈 목록 */
+.made-grid { display: grid; gap: 10px; margin: 14px 0 22px; }
+.made-card {
+  display: grid;
+  gap: 3px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--text);
+  text-decoration: none;
+}
+.made-title { font-size: 16px; }
+.made-intro { font-size: 13px; color: var(--text-2); }
+.made-meta { font-size: 12px; color: var(--text-3); }
+.made-empty { padding: 26px 2px; font-size: 14px; color: var(--text-3); text-align: center; }
+
+/* 만든 퀴즈 시작 화면 */
+.umade-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: -6px 0 18px;
+  font-size: 13px;
+  color: var(--text-2);
+}
+.umade-acts { margin-left: auto; display: flex; gap: 12px; }
+.umade-new {
+  margin: 0 0 18px;
+  padding: 16px;
+  border: 1px solid var(--good);
+  border-radius: var(--radius);
+  background: var(--good-soft);
+  color: var(--text);
+}
+.umade-new h2 { margin: 0 0 6px; font-size: 17px; }
+.umade-new p { margin: 0 0 10px; font-size: 13px; line-height: 1.6; }
+.umade-link { display: flex; gap: 8px; }
+.umade-link input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13px;
+}
+.umade-note { margin: 10px 0 0 !important; font-size: 12px !important; color: var(--text-2); }
