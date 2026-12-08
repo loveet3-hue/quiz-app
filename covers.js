@@ -679,6 +679,41 @@ const COVERS = (() => {
       <rect x="254" y="84" width="48" height="10" rx="5" fill="#6b7fa8"/>
       <circle cx="270" cy="190" r="5" fill="#fff" opacity=".8"/><circle cx="288" cy="200" r="4" fill="#fff" opacity=".8"/>`),
 
+    // 두더지 잡기: 구멍 아홉 개, 가운데서 두더지가 쏙
+    'game-mole': make('#fff0d6', '#ffd49a', `
+      ${[0, 1, 2].map((r) => [0, 1, 2].map((c) => {
+        const cx = 128 + c * 72;
+        const cy = 92 + r * 60;
+        const up = r === 1 && c === 1;
+        return `<g>
+          <ellipse cx="${cx}" cy="${cy}" rx="30" ry="14" fill="#6b4a2a"/>
+          ${up ? `<g>
+            <circle cx="${cx}" cy="${cy - 22}" r="26" fill="#a9855f"/>
+            <ellipse cx="${cx - 18}" cy="${cy - 40}" rx="9" ry="10" fill="#8d6c49"/>
+            <ellipse cx="${cx + 18}" cy="${cy - 40}" rx="9" ry="10" fill="#8d6c49"/>
+            <circle cx="${cx - 9}" cy="${cy - 26}" r="4" fill="#2b2233"/>
+            <circle cx="${cx + 9}" cy="${cy - 26}" r="4" fill="#2b2233"/>
+            <ellipse cx="${cx}" cy="${cy - 13}" rx="11" ry="8" fill="#f6c9bb"/>
+            <circle cx="${cx}" cy="${cy - 17}" r="4" fill="#2b2233"/>
+          </g>` : ''}
+          <path d="M${cx - 30} ${cy} a30 14 0 0 0 60 0" fill="#54381e"/>
+        </g>`;
+      }).join('')).join('')}`),
+
+    // 다른 색 찾기: 한 칸만 색이 다른 격자 + 돋보기
+    'game-odd': make('#f3ecff', '#d9c8ff', `
+      ${Array.from({ length: 9 }, (_, i) => {
+        const cx = 120 + (i % 3) * 76;
+        const cy = 84 + Math.floor(i / 3) * 70;
+        const odd = i === 5;
+        return `<rect x="${cx - 32}" y="${cy - 28}" width="64" height="56" rx="12" fill="${odd ? '#8fd6a8' : '#6fc08a'}"/>`;
+      }).join('')}
+      <g transform="translate(236 196)">
+        <circle cx="0" cy="0" r="34" fill="#ffffff" opacity=".45"/>
+        <circle cx="0" cy="0" r="34" fill="none" stroke="#3b3350" stroke-width="9"/>
+        <rect x="20" y="20" width="40" height="13" rx="6" transform="rotate(42 20 20)" fill="#3b3350"/>
+      </g>`),
+
     // 캐치마인드: 스케치북 + 연필 + 그려지는 집
     catchmind: make('#fff6cf', '#c8f0d8', `
       ${shadow(200, 256, 120)}

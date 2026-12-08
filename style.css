@@ -2731,3 +2731,30 @@ body { font-weight: 500; }
 .fmt-covers .cover { border: 2px solid var(--ink); border-bottom-width: 2px; }
 .fmt-covers .flag-grid img { border-width: 2px; border-radius: 5px; }
 .fmt-ico { border: 2px solid var(--ink); }
+
+/* ── 두더지 잡기 · 다른 색 찾기 (2026-12) ── */
+.mini-mole-wrap, .mini-odd-wrap {
+  display: grid; gap: 14px; padding: 20px 16px;
+  border: 2px solid var(--ink); border-radius: var(--radius);
+  background: var(--surface); box-shadow: 0 4px 0 var(--ink); text-align: center;
+}
+.mini-mole { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; max-width: 320px; margin: 0 auto; width: 100%; }
+.mini-mole button {
+  position: relative; aspect-ratio: 1; overflow: hidden;
+  border: 2px solid var(--ink); border-radius: 50% 50% 18px 18px / 60% 60% 18px 18px;
+  background: var(--surface-2); padding: 0; touch-action: manipulation;
+}
+.mini-mole button span {
+  position: absolute; left: 0; right: 0; bottom: -56%;
+  font-size: 34px; line-height: 1.6;
+  transition: bottom .12s ease;
+}
+.mini-mole button.up span { bottom: 2%; }
+.mini-mole button.up { background: color-mix(in srgb, var(--sun) 35%, var(--surface-2)); }
+.mini-mole button.up.bomb { background: color-mix(in srgb, var(--bad) 22%, var(--surface-2)); }
+.mini-odd { display: grid; grid-template-columns: repeat(var(--side, 2), 1fr); gap: 6px; max-width: 340px; margin: 0 auto; width: 100%; }
+.mini-odd button {
+  aspect-ratio: 1; border: 2px solid var(--ink); border-radius: 10px;
+  padding: 0; touch-action: manipulation;
+}
+.mini-odd button.here { box-shadow: 0 0 0 4px var(--bad); animation: pop .3s ease; }

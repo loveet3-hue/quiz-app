@@ -349,7 +349,7 @@ function todaysQuiz() {
   const day = new Date().toISOString().slice(0, 10);
   let h = 0;
   for (const ch of day) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  const pool = QUIZZES.filter((q) => !q.noAds);
+  const pool = QUIZZES.filter((q) => !q.noAds && !q.quiet); // quiet: 참여가 거의 없어 홈 앞자리에서 뺀 퀴즈
   return pool[h % pool.length];
 }
 

@@ -24,6 +24,8 @@ const GAMES = [
   { id: 'gauge', title: '초록 칸에 멈춰', desc: '왔다 갔다 하는 막대를 초록 칸 한가운데에', cover: () => COVERS['game-gauge'] },
   { id: 'combo', title: '글자 콤보', desc: '나오는 글자 8개를 순서대로 빠르게', cover: () => COVERS['game-combo'] },
   { id: 'stroop', title: '색깔 헷갈림', desc: '글자 말고 글자 색을 골라요, 은근 어려움', cover: () => COVERS['game-stroop'] },
+  { id: 'mole', title: '두더지 잡기', desc: '30초 동안 튀어나오는 두더지만 골라서 톡톡', cover: () => COVERS['game-mole'] },
+  { id: 'odd', title: '다른 색 찾기', desc: '딱 한 칸만 색이 달라요. 몇 단계까지 찾을까?', cover: () => COVERS['game-odd'] },
   { id: 'simon', title: '순서 기억하기', desc: '깜빡이는 순서를 기억해서 그대로 누르기', cover: () => COVERS['game-simon'] },
   { id: 'dodge', title: '별똥별 피하기', desc: '우주선을 끌어서 별똥별을 피해 오래 버티기', cover: () => COVERS['game-dodge'] },
   { id: 'croc', title: '악어 룰렛', desc: '이빨을 번갈아 누르다 물리면 당첨!', cover: () => COVERS['game-croc'] },
@@ -118,7 +120,7 @@ function countdown(overlay, done) {
 }
 
 // 새로 나온 게임 (홈 '새로 나온 게임' 줄과 NEW 표시)
-const NEW_GAMES = ['reaction', 'aim', 'track', 'rhythm', 'last', 'gauge', 'combo', 'stroop', 'simon', 'dodge'];
+const NEW_GAMES = ['mole', 'odd', 'reaction', 'aim', 'track', 'rhythm', 'last', 'gauge', 'combo', 'stroop', 'simon', 'dodge'];
 
 // 게임 참여 수는 퀴즈와 같은 집계 서버에 'game-<id>'로 셈 (하루 한 번, 익명) — 순서 정할 때만 쓰고 화면엔 안 보여 줌
 const gamePlays = (plays, g) => plays['game-' + g.id] || 0;
@@ -3193,13 +3195,15 @@ const SOLO_GAMES = [
   { id: 'stroop', icon: '🎨', title: '색깔 헷갈림', desc: '글자가 아니라 글자의 "색깔"을 골라요! 10문제, 틀리면 1초 추가', better: 'low', fmt: (s) => `${s.toFixed(2)}초` },
   { id: 'simon', icon: '🧠', title: '순서 기억하기', desc: '깜빡이는 순서를 기억해서 그대로 눌러요. 한 번 틀리면 끝!', better: 'high', fmt: (s) => `${s}개 기억` },
   { id: 'dodge', icon: '☄️', title: '별똥별 피하기', desc: '내 우주선을 끌어서 떨어지는 별똥별을 피해요. 오래 버틸수록 1등!', better: 'high', fmt: (s) => `${s.toFixed(1)}초 버팀` },
+  { id: 'mole', icon: '🐹', title: '두더지 잡기', desc: '30초 동안 두더지만 잡아요! 폭탄을 치면 2마리가 깎여요', better: 'high', fmt: (s) => `${s}마리` },
+  { id: 'odd', icon: '🔍', title: '다른 색 찾기', desc: '한 칸만 색이 조금 달라요. 맞힐수록 칸이 늘고 색 차이가 줄어요', better: 'high', fmt: (s) => `${s}단계` },
 ];
 
 // 따로 있는 게임: 게임 id → 화면
 const SOLO_RENDER = Object.fromEntries(SOLO_GAMES.map((g) => [g.id, (root) => renderMini(root, { key: g.id, list: [g] })]));
 
 // 10초 미니게임 대결에서 돌아가며 나오는 게임: 기본 4종 + 금방 끝나는 개인 게임 6종
-const MINI_POOL = [...MINI_GAMES, ...SOLO_GAMES.filter((g) => ['aim', 'gauge', 'combo', 'stroop', 'last', 'track'].includes(g.id))];
+const MINI_POOL = [...MINI_GAMES, ...SOLO_GAMES.filter((g) => ['aim', 'gauge', 'combo', 'stroop', 'last', 'track', 'odd'].includes(g.id))];
 
 // 개인 기록: 최근 10판 막대 그래프 (가장 좋은 판은 금색)
 function histChart(g, list) {
@@ -3494,496 +3498,110 @@ function renderMini(root, cfg = { key: 'mini', list: MINI_POOL }) {
         }
       });
       cleanup = () => clearTimeout(to);
-    } else if (g.id === 'order') {
-      const nums = shuffle(Array.from({ length: 16 }, (_, i) => i + 1));
-      stage.innerHTML = `<p class="game-result">다음: <b data-role="want">1</b></p><div class="mini-grid">${nums.map((v) => `<button data-v="${v}">${v}</button>`).join('')}</div>`;
-      let want = 1;
-      const sw = stopwatch(stage);
-      cleanup = () => sw.stop();
-      stage.querySelector('.mini-grid').addEventListener('pointerdown', (e) => {
-        const b = e.target.closest('[data-v]');
-        if (!b) return;
-        e.preventDefault();
-        if (+b.dataset.v !== want) {
-          b.classList.remove('miss');
-          void b.offsetWidth;
-          b.classList.add('miss');
-          buzz(30);
-          sfx('bad');
-          return;
-        }
-        b.classList.add('hit');
-        want++;
-        if (want > 16) {
-          sw.stop();
-          const sec = sw.sec();
-          done(sec, `<b>${sec.toFixed(2)}초</b> 걸렸어요!`);
-        } else stage.querySelector('[data-role="want"]').textContent = want;
-      });
-    } else if (g.id === 'aim') {
-      // 풍선이 벽에 튕기며 떠다님. 하나 터뜨리면 다음 풍선이 더 빨리 나옴
-      const { arena: box, info } = arena('남은 풍선 <b>10</b>개');
-      const W = box.clientWidth;
-      const H = box.clientHeight;
-      const R = 30;
-      let left = 10;
-      const sw = stopwatch(stage);
-      const ball = document.createElement('button');
-      ball.className = 'mini-balloon';
-      ball.textContent = '🎈';
-      box.appendChild(ball);
-      let x, y, vx, vy;
-      const spawn = () => {
-        x = R + Math.random() * (W - 2 * R);
-        y = R + Math.random() * (H - 2 * R);
-        const sp = 90 + (10 - left) * 22; // 점점 빨라짐 (px/초)
-        const a = Math.random() * Math.PI * 2;
-        vx = Math.cos(a) * sp;
-        vy = Math.sin(a) * sp;
-      };
-      spawn();
-      let last = performance.now();
-      const stopLoop = loop((t) => {
-        const dt = Math.min(0.1, (t - last) / 1000);
-        last = t;
-        x += vx * dt;
-        y += vy * dt;
-        if (x < R || x > W - R) { vx = -vx; x = Math.max(R, Math.min(W - R, x)); }
-        if (y < R || y > H - R) { vy = -vy; y = Math.max(R, Math.min(H - R, y)); }
-        ball.style.transform = `translate(${x - R}px, ${y - R}px)`;
-      });
-      cleanup = () => { stopLoop(); sw.stop(); };
-      box.addEventListener('pointerdown', (e) => {
-        e.preventDefault();
-        if (e.target === ball) {
-          left--;
-          sfx('ok');
-          buzz(15);
-          if (!left) {
-            sw.stop();
-            const sec = sw.sec();
-            done(sec, `<b>${sec.toFixed(2)}초</b>${sw.pen() ? ` (헛손질 +${sw.pen().toFixed(1)}초 포함)` : ''}`);
-            return;
-          }
-          info.innerHTML = `남은 풍선 <b>${left}</b>개`;
-          spawn();
-        } else {
-          sw.add(0.5);
-          sfx('bad');
-        }
-      });
-    } else if (g.id === 'track') {
-      // 꿀벌이 부드럽게 날아다님. 누르고 있는 손가락이 꿀벌 근처에 있는 시간 비율
-      const { arena: box, info } = arena('꿀벌 위에 꾹 누르고 따라가세요 · <b>6.0</b>초');
-      const W = box.clientWidth;
-      const H = box.clientHeight;
-      const bee = document.createElement('div');
-      bee.className = 'mini-bee';
-      bee.textContent = '🐝';
-      box.appendChild(bee);
-      let bx = W / 2;
-      let by = H / 2;
-      let tx = bx;
-      let ty = by;
-      let px = -999;
-      let py = -999;
-      let down = false;
-      let started = 0;
-      let onMs = 0;
-      let last = performance.now();
-      const pick = () => { tx = 30 + Math.random() * (W - 60); ty = 30 + Math.random() * (H - 60); };
-      pick();
-      const pos = (e) => { const r = box.getBoundingClientRect(); px = e.clientX - r.left; py = e.clientY - r.top; };
-      box.addEventListener('pointerdown', (e) => {
-        e.preventDefault();
-        box.setPointerCapture?.(e.pointerId);
-        down = true;
-        pos(e);
-        if (!started) started = performance.now();
-      });
-      box.addEventListener('pointermove', (e) => { if (down) pos(e); });
-      box.addEventListener('pointerup', () => { down = false; });
-      box.addEventListener('pointercancel', () => { down = false; });
-      cleanup = loop((t) => {
-        const dt = Math.min(0.1, (t - last) / 1000);
-        last = t;
-        const dx = tx - bx;
-        const dy = ty - by;
-        const d = Math.hypot(dx, dy);
-        const sp = 170; // px/초
-        if (d < 8) pick();
-        else { bx += (dx / d) * sp * dt; by += (dy / d) * sp * dt; }
-        bee.style.transform = `translate(${bx - 22}px, ${by - 22}px)`;
-        if (!started) return;
-        const on = down && Math.hypot(px - bx, py - by) < 40;
-        bee.classList.toggle('on', on);
-        if (on) onMs += dt * 1000;
-        const left = 6 - (t - started) / 1000;
-        info.innerHTML = `꿀벌 위에 꾹 누르고 따라가세요 · <b>${Math.max(0, left).toFixed(1)}</b>초`;
-        if (left <= 0) {
-          const pct = Math.round((onMs / 6000) * 100);
-          sfx('ok');
-          setTimeout(() => done(pct, `꿀벌에 <b>${pct}%</b> 붙어 있었어요!`), 50);
-          return false;
-        }
-      });
-    } else if (g.id === 'rhythm') {
-      // 리듬 게임: 4칸(색 다름)으로 노트가 내려오고, 판정선에 닿을 때 그 칸을 누름. 완벽 100 · 좋아 50 + 콤보 보너스
-      const KEYS = ['d', 'f', 'j', 'k'];
-      const COLORS = ['#ff6b9a', '#4dabf7', '#51cf66', '#ffd43b'];
-      stage.innerHTML = `
-        <div class="rg-top"><span>점수 <b data-role="score">0</b></span><span><b data-role="combo">0</b> 콤보</span></div>
-        <div class="rg">
-          <div class="rg-field">
-            ${KEYS.map((k, i) => `<div class="rg-lane" data-lane="${i}" style="--c:${COLORS[i]}"></div>`).join('')}
-            <div class="rg-line">${KEYS.map((k, i) => `<i style="--c:${COLORS[i]}"></i>`).join('')}</div>
-            <div class="rg-judge" data-role="judge"></div>
-          </div>
-          <div class="rg-btns">${KEYS.map((k, i) => `<button data-lane="${i}" style="--c:${COLORS[i]}">${k.toUpperCase()}</button>`).join('')}</div>
-        </div>`;
-      const field = stage.querySelector('.rg-field');
-      const lanes = [...stage.querySelectorAll('.rg-lane')];
-      const btns = [...stage.querySelectorAll('.rg-btns button')];
-      const rings = [...stage.querySelectorAll('.rg-line i')];
-      const scoreEl = stage.querySelector('[data-role="score"]');
-      const comboEl = stage.querySelector('[data-role="combo"]');
-      const judgeEl = stage.querySelector('[data-role="judge"]');
-      const FH = field.clientHeight;
-      const lineY = FH - 46; // 판정선 높이 (rg-line 과 맞춤)
-      const SPEED = 320; // px/초
-      // 박자: 0.35~0.7초 간격, 가끔 빠른 연타(0.2초)
-      const notes = [];
-      let at = 1400;
-      for (let i = 0; i < 26; i++) {
-        notes.push({ lane: Math.floor(Math.random() * 4), time: at, el: null, done: false });
-        at += Math.random() < 0.18 ? 200 : 350 + Math.floor(Math.random() * 3) * 175;
-      }
-      notes.forEach((n) => {
-        n.el = document.createElement('div');
-        n.el.className = 'rg-note';
-        n.el.style.setProperty('--c', COLORS[n.lane]);
-        n.el.style.transform = 'translateY(-40px)';
-        lanes[n.lane].appendChild(n.el);
-      });
-      const end = notes[notes.length - 1].time + 900;
-      let score = 0;
-      let combo = 0;
-      let maxCombo = 0;
-      let perfect = 0;
-      let good = 0;
-      const t0 = performance.now();
-      const now = () => performance.now() - t0;
-      const judge = (text, cls) => {
-        judgeEl.className = 'rg-judge ' + cls;
-        judgeEl.innerHTML = `${text}${combo > 1 ? `<small>${combo} 콤보</small>` : ''}`;
-        void judgeEl.offsetWidth;
-        judgeEl.classList.add('show');
-      };
-      const setCombo = () => { comboEl.textContent = combo; comboEl.parentElement.classList.toggle('hot', combo >= 10); };
-      const miss = () => { combo = 0; setCombo(); judge('놓침', 'miss'); };
-      const flash = (lane) => {
-        for (const el of [lanes[lane], btns[lane], rings[lane]]) { el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit'); }
-      };
-      const hit = (lane) => {
-        flash(lane);
-        const t = now();
-        const n = notes.filter((x) => !x.done && x.lane === lane).sort((a, b) => Math.abs(a.time - t) - Math.abs(b.time - t))[0];
-        if (!n || Math.abs(n.time - t) > 150) return; // 아무것도 없을 때 누른 건 그냥 넘어감
-        const d = Math.abs(n.time - t);
-        n.done = true;
-        n.el.classList.add('pop');
-        setTimeout(() => n.el.remove(), 180);
-        combo++;
-        maxCombo = Math.max(maxCombo, combo);
-        if (d <= 55) { perfect++; score += 100 + Math.min(combo, 30) * 5; judge('완벽!', 'perfect'); }
-        else { good++; score += 50 + Math.min(combo, 30) * 2; judge('좋아', 'good'); }
-        scoreEl.textContent = score;
-        setCombo();
-        sfx('tick');
-      };
-      stage.querySelector('.rg-btns').addEventListener('pointerdown', (e) => {
-        const b = e.target.closest('[data-lane]');
-        if (!b) return;
-        e.preventDefault();
-        hit(+b.dataset.lane);
-      });
-      const onKey = (e) => { if (e.repeat) return; const i = KEYS.indexOf(e.key.toLowerCase()); if (i >= 0) hit(i); };
-      window.addEventListener('keydown', onKey);
-      const stopLoop = loop(() => {
-        const t = now();
-        for (const n of notes) {
-          if (n.done) continue;
-          if (t - n.time > 150) { n.done = true; n.el.classList.add('gone'); setTimeout(() => n.el.remove(), 200); miss(); continue; }
-          const y = lineY - ((n.time - t) / 1000) * SPEED;
-          if (y > -40) n.el.style.transform = `translateY(${y - 9}px)`;
-        }
-        if (t > end) {
-          setTimeout(() => done(score, `<b>${score}점</b> · 완벽 ${perfect} · 좋아 ${good} · 놓침 ${notes.length - perfect - good} · 최대 ${maxCombo}콤보`), 300);
-          return false;
-        }
-      });
-      cleanup = () => { stopLoop(); window.removeEventListener('keydown', onKey); };
-    } else if (g.id === 'last') {
-      // 용 체력이 들쭉날쭉 깎임. 900 이하에서 치면 처치(체력이 높을수록 과감 = 고득점), 900 넘을 때 치면 헛방, 0 되면 놓침
-      const MAXHP = 3000;
-      let hp = MAXHP;
-      stage.innerHTML = `<div class="mini-boss"><div class="mini-dragon">🐉</div><div class="mini-hp"><i></i><b>${MAXHP}</b><span class="mini-hp-mark" style="left:${(900 / MAXHP) * 100}%"></span></div><button class="btn block mini-big" data-act="hit">⚡ 한 방!</button><p class="lol-hint">빨간 선(900) 왼쪽으로 내려왔을 때 치세요</p></div>`;
-      const bar = stage.querySelector('.mini-hp i');
-      const num = stage.querySelector('.mini-hp b');
-      let to = 0;
-      const tick = () => {
-        hp -= 40 + Math.random() * (hp > 1500 ? 260 : 150);
-        if (hp <= 0) {
-          hp = 0;
-          draw();
-          sfx('lose');
-          done(FAIL_HIGH, '<b>놓쳤어요!</b> 용이 먼저 쓰러졌어요 😱');
-          return;
-        }
-        draw();
-        to = setTimeout(tick, 110 + Math.random() * 260);
-      };
-      const draw = () => { bar.style.width = `${(hp / MAXHP) * 100}%`; bar.classList.toggle('low', hp <= 900); num.textContent = Math.round(hp); };
-      to = setTimeout(tick, 600);
-      stage.querySelector('[data-act="hit"]').addEventListener('click', () => {
-        clearTimeout(to);
-        const h = Math.round(hp);
-        if (h > 900) { sfx('bad'); done(FAIL_HIGH, `<b>헛방!</b> 체력 ${h}에서 쳐서 못 잡았어요`); }
-        else { sfx('ok'); buzz(60); done(h, `체력 <b>${h}</b>에서 한 방에 처치!`); }
-      });
-      cleanup = () => clearTimeout(to);
-    } else if (g.id === 'gauge') {
-      // 막대가 좌우로 오감(점점 빨라짐). 초록 칸 가운데와의 거리(100칸 기준) 평균
-      let tries = 0;
-      const diffs = [];
-      stage.innerHTML = `<div class="mini-gauge-wrap"><p class="game-result" data-role="tries">1 / 3번째</p><div class="mini-gauge"><span class="zone"></span><i class="needle"></i></div><button class="btn block mini-big" data-act="stop">멈춰!</button></div>`;
-      const zone = stage.querySelector('.zone');
-      const needle = stage.querySelector('.needle');
-      const triesEl = stage.querySelector('[data-role="tries"]');
-      let center = 0;
-      let p = 0;
-      let dir = 1;
-      let speed = 0;
-      let paused = false;
-      const setup = () => {
-        center = 15 + Math.random() * 70;
-        zone.style.left = `${center - 5}%`;
-        speed = 70 + tries * 35; // 칸/초
-        p = Math.random() < 0.5 ? 0 : 100;
-        dir = p ? -1 : 1;
-        paused = false;
-      };
-      setup();
-      let last = performance.now();
-      cleanup = loop((t) => {
-        const dt = Math.min(0.1, (t - last) / 1000);
-        last = t;
-        if (paused) return;
-        p += dir * speed * dt;
-        if (p > 100) { p = 100; dir = -1; }
-        if (p < 0) { p = 0; dir = 1; }
-        needle.style.left = `${p}%`;
-      });
-      stage.querySelector('[data-act="stop"]').addEventListener('click', () => {
-        if (paused) return;
-        paused = true;
-        const d = Math.abs(p - center);
-        diffs.push(d);
-        tries++;
-        sfx(d <= 5 ? 'ok' : 'bad');
-        if (tries >= 3) {
-          const avg = diffs.reduce((a, b) => a + b, 0) / 3;
-          setTimeout(() => done(avg, `가운데서 평균 <b>${avg.toFixed(1)}칸</b> (${diffs.map((x) => x.toFixed(1)).join(' · ')})`), 500);
-          return;
-        }
-        triesEl.textContent = `가운데서 ${d.toFixed(1)}칸 → ${tries + 1} / 3번째`;
-        setTimeout(setup, 700);
-      });
-    } else if (g.id === 'combo') {
-      const KEYS = ['Q', 'W', 'E', 'R'];
-      const seq = Array.from({ length: 8 }, () => KEYS[Math.floor(Math.random() * 4)]);
-      let idx = 0;
-      stage.innerHTML = `<div class="mini-combo"><div class="mini-seq">${seq.map((k, i) => `<span data-i="${i}">${k}</span>`).join('')}</div><div class="mini-keys">${KEYS.map((k) => `<button data-k="${k}">${k}</button>`).join('')}</div><p class="lol-hint">키보드 Q·W·E·R 도 돼요</p></div>`;
-      const spans = [...stage.querySelectorAll('.mini-seq span')];
-      spans[0].classList.add('now');
-      const sw = stopwatch(stage.querySelector('.mini-combo'));
-      const press = (k) => {
-        if (idx >= seq.length) return;
-        if (k !== seq[idx]) {
-          sw.add(1);
-          sfx('bad');
-          buzz(30);
-          const s = spans[idx];
-          s.classList.remove('miss');
-          void s.offsetWidth;
-          s.classList.add('miss');
-          return;
-        }
-        spans[idx].className = 'ok';
-        idx++;
-        sfx('tick');
-        if (idx >= seq.length) {
-          sw.stop();
-          const sec = sw.sec();
-          done(sec, `<b>${sec.toFixed(2)}초</b>${sw.pen() ? ` (틀림 +${sw.pen()}초 포함)` : ''}`);
-        } else spans[idx].classList.add('now');
-      };
-      stage.querySelector('.mini-keys').addEventListener('pointerdown', (e) => {
-        const b = e.target.closest('[data-k]');
-        if (!b) return;
-        e.preventDefault();
-        press(b.dataset.k);
-      });
-      const onKey = (e) => { const k = e.key.toUpperCase(); if (KEYS.includes(k)) press(k); };
-      window.addEventListener('keydown', onKey);
-      cleanup = () => { window.removeEventListener('keydown', onKey); sw.stop(); };
-    } else if (g.id === 'stroop') {
-      const COLORS = [['빨강', '#e5383b'], ['파랑', '#3a86ff'], ['초록', '#2bb24c'], ['노랑', '#f4b400']];
-      let q = 0;
-      let ink = 0;
-      stage.innerHTML = `<div class="mini-stroop"><p class="sub" data-role="q">1 / 10</p><p class="mini-word"></p><div class="mini-colors">${COLORS.map(([n], i) => `<button data-c="${i}">${n}</button>`).join('')}</div></div>`;
-      const word = stage.querySelector('.mini-word');
-      const qEl = stage.querySelector('[data-role="q"]');
-      const next = () => {
-        const w = Math.floor(Math.random() * 4);
-        do ink = Math.floor(Math.random() * 4); while (ink === w); // 글자와 색이 항상 다르게
-        word.textContent = COLORS[w][0];
-        word.style.color = COLORS[ink][1];
-        qEl.textContent = `${q + 1} / 10`;
-      };
-      next();
-      const sw = stopwatch(stage.querySelector('.mini-stroop'));
-      cleanup = () => sw.stop();
-      stage.querySelector('.mini-colors').addEventListener('pointerdown', (e) => {
-        const b = e.target.closest('[data-c]');
-        if (!b) return;
-        e.preventDefault();
-        if (+b.dataset.c !== ink) {
-          sw.add(1);
-          sfx('bad');
-          buzz(30);
-          word.classList.remove('miss');
-          void word.offsetWidth;
-          word.classList.add('miss');
-        } else sfx('tick');
-        q++;
-        if (q >= 10) {
-          sw.stop();
-          const sec = sw.sec();
-          done(sec, `<b>${sec.toFixed(2)}초</b>${sw.pen() ? ` (틀림 ${sw.pen()}개 +${sw.pen()}초 포함)` : ' · 다 맞혔어요!'}`);
-        } else next();
-      });
-    } else if (g.id === 'simon') {
-      const PADS = ['#ff6b6b', '#4dabf7', '#51cf66', '#ffd43b'];
-      const seq = [];
-      let input = 0;
-      let showing = true;
-      let best = 0;
+    } else if (g.id === 'mole') {
+      // 두더지 잡기 — 30초 동안 구멍 9개에서 번갈아 튀어나온다. 폭탄은 치면 깎임
+      const HOLES = 9;
+      const LIMIT = 30;
+      let got = 0;
+      let up = -1;      // 지금 올라와 있는 구멍
+      let isBomb = false;
+      stage.innerHTML = `<div class="mini-mole-wrap">
+        <p class="game-result"><b data-role="got">0</b>마리 · <span data-role="left">30.0</span>초 남음</p>
+        <div class="mini-mole">${Array.from({ length: HOLES }, (_, i) => `<button data-h="${i}"><span></span></button>`).join('')}</div>
+      </div>`;
+      const holes = [...stage.querySelectorAll('.mini-mole button')];
+      const gotEl = stage.querySelector('[data-role="got"]');
+      const leftEl = stage.querySelector('[data-role="left"]');
       const timers = [];
-      stage.innerHTML = `<div class="mini-simon-wrap"><p class="game-result" data-role="msg">잘 보세요…</p><div class="mini-simon">${PADS.map((c, i) => `<button data-p="${i}" style="--c:${c}"></button>`).join('')}</div></div>`;
-      const pads = [...stage.querySelectorAll('.mini-simon button')];
-      const msg = stage.querySelector('[data-role="msg"]');
-      const light = (i, ms) => {
-        pads[i].classList.add('lit');
-        timers.push(setTimeout(() => pads[i].classList.remove('lit'), ms));
+      const hide = () => {
+        if (up >= 0) holes[up].classList.remove('up', 'bomb');
+        up = -1;
       };
-      const show = () => {
-        showing = true;
-        input = 0;
-        while (seq.length < Math.max(3, best + 1)) seq.push(Math.floor(Math.random() * 4));
-        msg.textContent = `${seq.length}개 · 잘 보세요…`;
-        const gap = Math.max(320, 620 - seq.length * 25);
-        seq.forEach((p, k) => timers.push(setTimeout(() => { light(p, gap * 0.6); sfx('tick'); }, 500 + k * gap)));
-        timers.push(setTimeout(() => { showing = false; msg.textContent = '이제 똑같이 눌러요!'; }, 500 + seq.length * gap));
+      const pop = () => {
+        hide();
+        let k;
+        do k = Math.floor(Math.random() * HOLES); while (k === up);
+        up = k;
+        isBomb = Math.random() < 0.18; // 다섯에 하나쯤 폭탄
+        holes[k].classList.add('up');
+        if (isBomb) holes[k].classList.add('bomb');
+        holes[k].querySelector('span').textContent = isBomb ? '💣' : '🐹';
+        const stay = Math.max(420, 950 - got * 22); // 잡을수록 빨라진다
+        timers.push(setTimeout(() => { if (up === k) { hide(); pop(); } }, stay));
       };
-      show();
-      stage.querySelector('.mini-simon').addEventListener('pointerdown', (e) => {
-        const b = e.target.closest('[data-p]');
-        if (!b || showing) return;
+      pop();
+      stage.querySelector('.mini-mole').addEventListener('pointerdown', (e) => {
+        const b = e.target.closest('[data-h]');
+        if (!b || !b.classList.contains('up')) return;
         e.preventDefault();
-        const i = +b.dataset.p;
-        light(i, 180);
-        if (i !== seq[input]) {
+        if (isBomb) {
+          got = Math.max(0, got - 2);
           sfx('bad');
-          buzz([60, 40, 60]);
-          showing = true;
-          setTimeout(() => done(best, best ? `<b>${best}개</b>까지 기억했어요!` : '<b>0개</b>… 다음엔 할 수 있어요!'), 400);
+          buzz([60, 30, 60]);
+        } else {
+          got++;
+          sfx('tick');
+          buzz(12);
+        }
+        gotEl.textContent = got;
+        hide();
+        pop();
+      });
+      const t0 = performance.now();
+      const iv = setInterval(() => {
+        const left = LIMIT - (performance.now() - t0) / 1000;
+        if (left <= 0) {
+          clearInterval(iv);
+          timers.forEach(clearTimeout);
+          hide();
+          leftEl.textContent = '0.0';
+          sfx('ok');
+          done(got, `<b>${got}마리</b> 잡았어요${got >= 25 ? ' · 손이 빠르시네요! 🏆' : ''}`);
           return;
         }
-        input++;
-        if (input >= seq.length) {
-          best = seq.length;
-          sfx('ok');
-          showing = true;
-          if (best >= 15) { setTimeout(() => done(best, '<b>15개</b> 전부 기억! 천재예요 🧠'), 400); return; }
-          msg.textContent = '좋아요! 하나 더…';
-          timers.push(setTimeout(show, 700));
-        }
-      });
-      cleanup = () => timers.forEach(clearTimeout);
-    } else if (g.id === 'dodge') {
-      // 우주선을 끌어서 별똥별을 피함. 시간이 갈수록 더 많이·빨리 떨어짐 (최대 30초)
-      const { arena: box, info } = arena('우주선을 끌어서 피하세요');
-      const tEl = document.createElement('div');
-      tEl.className = 'mini-timer';
-      tEl.innerHTML = '<b>0.0</b><small>초</small>';
-      stage.prepend(tEl);
-      const tNum = tEl.querySelector('b');
-      const W = box.clientWidth;
-      const H = box.clientHeight;
-      const ship = document.createElement('div');
-      ship.className = 'mini-ship';
-      ship.textContent = '🚀';
-      box.appendChild(ship);
-      let sx = W / 2;
-      let sy = H - 40;
-      let dragging = false;
-      const rocks = [];
-      const move = (e) => {
-        const r = box.getBoundingClientRect();
-        sx = Math.max(18, Math.min(W - 18, e.clientX - r.left));
-        sy = Math.max(18, Math.min(H - 18, e.clientY - r.top));
+        leftEl.textContent = left.toFixed(1);
+      }, 100);
+      cleanup = () => { clearInterval(iv); timers.forEach(clearTimeout); };
+    } else if (g.id === 'odd') {
+      // 다른 색 찾기 — 한 칸만 색이 조금 다르다. 맞힐수록 칸이 늘고 색 차이가 줄어든다
+      let level = 1;
+      let odd = 0;
+      stage.innerHTML = `<div class="mini-odd-wrap">
+        <p class="sub" data-role="q">1단계 · 다른 색 한 칸을 찾으세요</p>
+        <div class="mini-odd"></div>
+      </div>`;
+      const box = stage.querySelector('.mini-odd');
+      const qEl = stage.querySelector('[data-role="q"]');
+      const paint = () => {
+        const side = Math.min(8, 2 + Math.floor(level / 2)); // 2×2에서 시작해 8×8까지
+        const cells = side * side;
+        const hue = Math.floor(Math.random() * 360);
+        const light = 55 + Math.floor(Math.random() * 15);
+        const gap = Math.max(1.5, 26 - level * 1.4); // 단계가 오를수록 색 차이가 줄어든다 (끝에는 거의 안 보일 만큼)
+        odd = Math.floor(Math.random() * cells);
+        box.style.setProperty('--side', side);
+        box.innerHTML = Array.from({ length: cells }, (_, i) =>
+          `<button data-i="${i}" style="background:hsl(${hue} 70% ${i === odd ? light + gap : light}%)"></button>`).join('');
+        qEl.textContent = `${level}단계 · ${side}×${side} 칸`;
       };
-      box.addEventListener('pointerdown', (e) => { e.preventDefault(); box.setPointerCapture?.(e.pointerId); dragging = true; move(e); });
-      box.addEventListener('pointermove', (e) => { if (dragging) move(e); });
-      box.addEventListener('pointerup', () => { dragging = false; });
-      box.addEventListener('pointercancel', () => { dragging = false; });
-      let last = performance.now();
-      let el = 0; // 게임 시간 (화면이 느려져도 공정하게)
-      let nextRock = 0.4;
-      cleanup = loop((t) => {
-        const dt = Math.min(0.1, (t - last) / 1000);
-        last = t;
-        el += dt;
-        ship.style.transform = `translate(${sx - 18}px, ${sy - 18}px)`;
-        if (el >= nextRock) {
-          const r = document.createElement('div');
-          r.className = 'mini-rock';
-          r.textContent = '☄️';
-          box.appendChild(r);
-          rocks.push({ x: 14 + Math.random() * (W - 28), y: -20, v: 160 + el * 14 + Math.random() * 90, el: r });
-          nextRock = el + Math.max(0.14, 0.65 - el * 0.022);
+      paint();
+      box.addEventListener('pointerdown', (e) => {
+        const b = e.target.closest('[data-i]');
+        if (!b) return;
+        e.preventDefault();
+        if (+b.dataset.i === odd) {
+          sfx('tick');
+          level++;
+          paint();
+          return;
         }
-        for (let i = rocks.length - 1; i >= 0; i--) {
-          const k = rocks[i];
-          k.y += k.v * dt;
-          k.el.style.transform = `translate(${k.x - 14}px, ${k.y - 14}px)`;
-          if (Math.hypot(k.x - sx, k.y - sy) < 26) {
-            ship.textContent = '💥';
-            sfx('lose');
-            buzz([100, 50, 100]);
-            setTimeout(() => done(el, `<b>${el.toFixed(1)}초</b> 버텼어요!`), 500);
-            return false;
-          }
-          if (k.y > H + 30) { k.el.remove(); rocks.splice(i, 1); }
-        }
-        tNum.textContent = el.toFixed(1);
-        if (el >= 30) {
-          sfx('ok');
-          setTimeout(() => done(30, '<b>30초</b> 끝까지 버텼어요! 🏆'), 300);
-          return false;
-        }
+        sfx('lose');
+        buzz([80, 40, 80]);
+        box.querySelectorAll('[data-i]')[odd].classList.add('here');
+        const got = level - 1;
+        setTimeout(() => done(got, `<b>${got}단계</b>까지 찾았어요${got >= 10 ? ' · 눈이 좋으시네요! 👀' : ''}`), 700);
       });
+      cleanup = () => {};
     }
   }
 

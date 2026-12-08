@@ -371,6 +371,7 @@ const QUIZZES = [
   },
   {
     id: 'paintings',
+    quiet: true, // 참여가 거의 없어 홈에서는 내림 (페이지와 목록은 그대로)
     guide: '작품 제목을 써 보세요 · 작가 이름은 힌트에 있어요',
     title: '명화 퀴즈',
     desc: '한 번쯤 본 그 그림, 제목은 뭘까요?',
@@ -402,6 +403,7 @@ const QUIZZES = [
   },
   {
     id: 'space',
+    quiet: true, // 참여가 거의 없어 홈에서는 내림 (페이지와 목록은 그대로)
     title: '우주 사진 퀴즈',
     desc: 'NASA가 찍은 진짜 사진이에요',
     category: '과학',
@@ -455,6 +457,7 @@ const QUIZZES = [
   },
   {
     id: 'animals',
+    quiet: true, // 참여가 거의 없어 홈에서는 내림 (페이지와 목록은 그대로)
     title: '동물 사진 퀴즈',
     desc: '동물원에서 본 그 동물, 이름이 뭐였더라?',
     category: '동물',
@@ -735,6 +738,7 @@ const QUIZZES = [
   },
   {
     id: 'dogs',
+    quiet: true, // 참여가 거의 없어 홈에서는 내림 (페이지와 목록은 그대로)
     guide: '품종 이름을 써 보세요 (예: 골든 리트리버)',
     title: '강아지 품종 퀴즈',
     desc: '산책길에 본 그 강아지, 품종은?',
@@ -745,6 +749,7 @@ const QUIZZES = [
   },
   {
     id: 'cats',
+    quiet: true, // 참여가 거의 없어 홈에서는 내림 (페이지와 목록은 그대로)
     guide: '품종 이름을 써 보세요 (예: 러시안 블루)',
     title: '고양이 품종 퀴즈',
     desc: '털 모양과 얼굴로 맞혀 보세요',
@@ -755,6 +760,7 @@ const QUIZZES = [
   },
   {
     id: 'birds',
+    quiet: true, // 참여가 거의 없어 홈에서는 내림 (페이지와 목록은 그대로)
     title: '새 이름 퀴즈',
     desc: '하늘을 나는 친구들',
     category: '동물',
@@ -764,6 +770,7 @@ const QUIZZES = [
   },
   {
     id: 'insects',
+    quiet: true, // 참여가 거의 없어 홈에서는 내림 (페이지와 목록은 그대로)
     title: '곤충 사진 퀴즈',
     desc: '작지만 이름은 다 있어요',
     category: '동물',
@@ -773,6 +780,7 @@ const QUIZZES = [
   },
   {
     id: 'sea',
+    quiet: true, // 참여가 거의 없어 홈에서는 내림 (페이지와 목록은 그대로)
     title: '바다 생물 퀴즈',
     desc: '바닷속 생물 이름 맞히기',
     category: '동물',
@@ -782,6 +790,7 @@ const QUIZZES = [
   },
   {
     id: 'flowers',
+    quiet: true, // 참여가 거의 없어 홈에서는 내림 (페이지와 목록은 그대로)
     title: '꽃 이름 퀴즈',
     desc: '길가와 꽃집에서 본 그 꽃',
     category: '자연',
@@ -791,6 +800,7 @@ const QUIZZES = [
   },
   {
     id: 'fruits-veg',
+    quiet: true, // 참여가 거의 없어 홈에서는 내림 (페이지와 목록은 그대로)
     title: '과일·채소 퀴즈',
     desc: '마트에서 본 듯한데 이름이…',
     category: '자연',
@@ -965,7 +975,9 @@ for (const quiz of QUIZZES) {
   if (QUESTIONS[quiz.id] && QUESTIONS[quiz.id].length) quiz.questions = QUESTIONS[quiz.id];
 }
 // 새로 나온 퀴즈 (홈 '새로 나온 퀴즈' 줄과 NEW 표시)
-const NEW_QUIZZES = ['trivia-hard', 'catchmind', 'trivia-easy', 'trivia', 'life-trivia', 'lol-champs', 'melody', 'songs', 'char-colors', 'plots', 'movie-ratings', 'dialect', 'memes', 'mbti', 'cars', 'flowers', 'fruits-veg', 'dogs', 'food-photos', 'game-chars', 'anime-chars', 'birds', 'sea', 'cats', 'insects', 'vehicles', 'instruments', 'celeb-photos'];
+const NEW_QUIZZES = [
+  'trivia-hard', 'catchmind', 'trivia-easy', 'trivia', 'life-trivia', 'lol-champs', 'melody', 'songs', 'char-colors', 'plots', 'movie-ratings', 'dialect', 'memes', 'mbti', 'cars', 'food-photos', 'game-chars', 'anime-chars', 'vehicles', 'instruments', 'celeb-photos',
+];
 for (const quiz of QUIZZES) if (NEW_QUIZZES.includes(quiz.id)) quiz.isNew = true;
 // 표지를 첫 문제 사진으로 쓰는 퀴즈
 for (const quiz of QUIZZES) {

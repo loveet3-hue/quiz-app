@@ -403,6 +403,7 @@ function fortuneBody(f, extraTop, shareText, url) {
 }
 
 function renderAnimal(a) {
+  reportPlay('ft-animal'); // 다른 탭과 같은 방식으로 참여 수를 센다 (하루 한 번)
   const today = ganji(dayIndex(todayYmd()));
   const { tone, why } = animalTone(a.b, today.b);
   const f = dailyFortune('animal-' + a.id, tone);
@@ -426,6 +427,7 @@ function renderAnimal(a) {
 }
 
 function renderSign(s) {
+  reportPlay('ft-sign');
   const f = signFortune(s);
   document.title = `${s.name} 오늘의 운세 · 맞혀봐`;
   const top = `<div class="ft-hero"><span class="ft-emoji big">${s.emoji}</span><div><b>${s.name}</b><span>${signRange(s)} · ${s.el}의 별자리</span></div></div>`;
@@ -493,6 +495,7 @@ function renderSaju() {
 }
 
 function renderSajuResult(box, ymd, hour) {
+  reportPlay('ft-saju'); // 화면만 연 게 아니라 생년월일을 넣고 결과를 본 순간
   const p = sajuPillars(ymd, hour);
   const cols = [['시주', p.hour], ['일주', p.day], ['월주', p.month], ['연주', p.year]];
   const count = Object.fromEntries(ELEMENTS.map((e) => [e, 0]));
@@ -593,6 +596,7 @@ function renderTarot() {
       return;
     }
     deck.querySelectorAll('.tr-card:not(.picked)').forEach((b) => b.classList.add('dim'));
+    reportPlay('ft-tarot'); // 카드를 다 뽑은 순간
     guide.textContent = '카드를 해석했어요 👇';
     const labels = mode === 1 ? ['오늘의 카드'] : ['과거', '현재', '미래'];
     result.innerHTML = `
@@ -733,6 +737,7 @@ function renderLotto() {
     const exclude = parseNums(form.exclude.value).filter((n) => !include.includes(n)).slice(0, 30);
     gameStore.save('lotto', { count, include: form.include.value, exclude: form.exclude.value });
     const sets = Array.from({ length: count }, () => drawSet(include, exclude));
+    reportPlay('ft-lotto'); // 번호를 실제로 뽑은 순간
     sfx('ok');
     out.innerHTML = `
       ${sets.map((s, k) => `<div class="lt-set"><div class="lt-set-head"><b>${'ABCDE'[k]}</b>${ballsHtml(s)}</div><p>${setAnalysis(s).join(' · ')}</p><button class="btn ghost lt-sim" data-k="${k}">이 번호로 매주 샀다면? 🔁</button><div class="lt-sim-out"></div></div>`).join('')}

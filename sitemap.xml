@@ -80,6 +80,8 @@
   <url><loc>https://quizbwa.co.kr/game/gauge/</loc><lastmod>2026-12-08</lastmod></url>
   <url><loc>https://quizbwa.co.kr/game/combo/</loc><lastmod>2026-12-08</lastmod></url>
   <url><loc>https://quizbwa.co.kr/game/stroop/</loc><lastmod>2026-12-08</lastmod></url>
+  <url><loc>https://quizbwa.co.kr/game/mole/</loc><lastmod>2026-12-08</lastmod></url>
+  <url><loc>https://quizbwa.co.kr/game/odd/</loc><lastmod>2026-12-08</lastmod></url>
   <url><loc>https://quizbwa.co.kr/game/simon/</loc><lastmod>2026-12-08</lastmod></url>
   <url><loc>https://quizbwa.co.kr/game/dodge/</loc><lastmod>2026-12-08</lastmod></url>
   <url><loc>https://quizbwa.co.kr/game/croc/</loc><lastmod>2026-12-08</lastmod></url>
@@ -90,16 +92,38 @@
   <url><loc>https://quizbwa.co.kr/tarot/</loc><lastmod>2026-12-08</lastmod></url>
   <url><loc>https://quizbwa.co.kr/lotto/</loc><lastmod>2026-12-08</lastmod></url>
   <url><loc>https://quizbwa.co.kr/rankings/</loc><lastmod>2026-12-08</lastmod></url>
+  <url><loc>https://quizbwa.co.kr/ranking/web-1/</loc><lastmod>2026-12-08</lastmod></url>
   <url><loc>https://quizbwa.co.kr/ranking/web-2/</loc><lastmod>2026-12-08</lastmod></url>
   <url><loc>https://quizbwa.co.kr/ranking/web-4/</loc><lastmod>2026-12-08</lastmod></url>
   <url><loc>https://quizbwa.co.kr/ranking/web-5/</loc><lastmod>2026-12-08</lastmod></url>
   <url><loc>https://quizbwa.co.kr/ranking/web-6/</loc><lastmod>2026-12-08</lastmod></url>
+  <url><loc>https://quizbwa.co.kr/ranking/web-7/</loc><lastmod>2026-12-08</lastmod></url>
   <url><loc>https://quizbwa.co.kr/ranking/web-8/</loc><lastmod>2026-12-08</lastmod></url>
+  <url><loc>https://quizbwa.co.kr/ranking/web-9/</loc><lastmod>2026-12-08</lastmod></url>
+  <url><loc>https://quizbwa.co.kr/ranking/web-11/</loc><lastmod>2026-12-08</lastmod></url>
+  <url><loc>https://quizbwa.co.kr/ranking/web-13/</loc><lastmod>2026-12-08</lastmod></url>
   <url><loc>https://quizbwa.co.kr/ranking/web-14/</loc><lastmod>2026-12-08</lastmod></url>
   <url><loc>https://quizbwa.co.kr/ranking/web-15/</loc><lastmod>2026-12-08</lastmod></url>
   <url><loc>https://quizbwa.co.kr/ranking/web-18/</loc><lastmod>2026-12-08</lastmod></url>
+  <url><loc>https://quizbwa.co.kr/ranking/web-23/</loc><lastmod>2026-12-08</lastmod></url>
+  <url><loc>https://quizbwa.co.kr/ranking/web-27/</loc><lastmod>2026-12-08</lastmod></url>
+  <url><loc>https://quizbwa.co.kr/ranking/web-28/</loc><lastmod>2026-12-08</lastmod></url>
+  <url><loc>https://quizbwa.co.kr/ranking/web-33/</loc><lastmod>2026-12-08</lastmod></url>
+  <url><loc>https://quizbwa.co.kr/ranking/web-34/</loc><lastmod>2026-12-08</lastmod></url>
+  <url><loc>https://quizbwa.co.kr/ranking/web-35/</loc><lastmod>2026-12-08</lastmod></url>
+  <url><loc>https://quizbwa.co.kr/ranking/web-36/</loc><lastmod>2026-12-08</lastmod></url>
+  <url><loc>https://quizbwa.co.kr/ranking/web-38/</loc><lastmod>2026-12-08</lastmod></url>
   <url><loc>https://quizbwa.co.kr/ranking/web-40/</loc><lastmod>2026-12-08</lastmod></url>
+  <url><loc>https://quizbwa.co.kr/ranking/web-41/</loc><lastmod>2026-12-08</lastmod></url>
+  <url><loc>https://quizbwa.co.kr/ranking/web-42/</loc><lastmod>2026-12-08</lastmod></url>
+  <url><loc>https://quizbwa.co.kr/ranking/web-44/</loc><lastmod>2026-12-08</lastmod></url>
+  <url><loc>https://quizbwa.co.kr/ranking/sales-1/</loc><lastmod>2026-12-08</lastmod></url>
+  <url><loc>https://quizbwa.co.kr/ranking/sales-2/</loc><lastmod>2026-12-08</lastmod></url>
+  <url><loc>https://quizbwa.co.kr/ranking/sales-3/</loc><lastmod>2026-12-08</lastmod></url>
+  <url><loc>https://quizbwa.co.kr/ranking/sales-4/</loc><lastmod>2026-12-08</lastmod></url>
   <url><loc>https://quizbwa.co.kr/ranking/sales-6/</loc><lastmod>2026-12-08</lastmod></url>
+  <url><loc>https://quizbwa.co.kr/ranking/sales-10/</loc><lastmod>2026-12-08</lastmod></url>
+  <url><loc>https://quizbwa.co.kr/ranking/sales-12/</loc><lastmod>2026-12-08</lastmod></url>
   <url><loc>https://quizbwa.co.kr/ranking/sales-15/</loc><lastmod>2026-12-08</lastmod></url>
   <url><loc>https://quizbwa.co.kr/ranking/sales-16/</loc><lastmod>2026-12-08</lastmod></url>
   <url><loc>https://quizbwa.co.kr/ranking/sales-18/</loc><lastmod>2026-12-08</lastmod></url>
@@ -117,6 +141,7 @@
   <url><loc>https://quizbwa.co.kr/ranking/sports-1/</loc><lastmod>2026-12-08</lastmod></url>
   <url><loc>https://quizbwa.co.kr/ranking/sports-2/</loc><lastmod>2026-12-08</lastmod></url>
   <url><loc>https://quizbwa.co.kr/ranking/sports-3/</loc><lastmod>2026-12-08</lastmod></url>
+  <url><loc>https://quizbwa.co.kr/ranking/sports-4/</loc><lastmod>2026-12-08</lastmod></url>
   <url><loc>https://quizbwa.co.kr/ranking/sports-5/</loc><lastmod>2026-12-08</lastmod></url>
   <url><loc>https://quizbwa.co.kr/ranking/sports-6/</loc><lastmod>2026-12-08</lastmod></url>
   <url><loc>https://quizbwa.co.kr/ranking/sports-7/</loc><lastmod>2026-12-08</lastmod></url>
@@ -155,6 +180,8 @@
   <url><loc>https://quizbwa.co.kr/ranking/world-2/</loc><lastmod>2026-12-08</lastmod></url>
   <url><loc>https://quizbwa.co.kr/ranking/world-3/</loc><lastmod>2026-12-08</lastmod></url>
   <url><loc>https://quizbwa.co.kr/ranking/world-4/</loc><lastmod>2026-12-08</lastmod></url>
+  <url><loc>https://quizbwa.co.kr/ranking/world-5/</loc><lastmod>2026-12-08</lastmod></url>
+  <url><loc>https://quizbwa.co.kr/ranking/world-6/</loc><lastmod>2026-12-08</lastmod></url>
   <url><loc>https://quizbwa.co.kr/ranking/world-8/</loc><lastmod>2026-12-08</lastmod></url>
   <url><loc>https://quizbwa.co.kr/ranking/world-9/</loc><lastmod>2026-12-08</lastmod></url>
   <url><loc>https://quizbwa.co.kr/ranking/world-10/</loc><lastmod>2026-12-08</lastmod></url>
@@ -177,6 +204,8 @@
   <url><loc>https://quizbwa.co.kr/ranking/world-51/</loc><lastmod>2026-12-08</lastmod></url>
   <url><loc>https://quizbwa.co.kr/ranking/world-52/</loc><lastmod>2026-12-08</lastmod></url>
   <url><loc>https://quizbwa.co.kr/ranking/world-55/</loc><lastmod>2026-12-08</lastmod></url>
+  <url><loc>https://quizbwa.co.kr/ranking/world-59/</loc><lastmod>2026-12-08</lastmod></url>
+  <url><loc>https://quizbwa.co.kr/ranking/world-62/</loc><lastmod>2026-12-08</lastmod></url>
   <url><loc>https://quizbwa.co.kr/ranking/world-65/</loc><lastmod>2026-12-08</lastmod></url>
   <url><loc>https://quizbwa.co.kr/ranking/world-67/</loc><lastmod>2026-12-08</lastmod></url>
   <url><loc>https://quizbwa.co.kr/ranking/world-70/</loc><lastmod>2026-12-08</lastmod></url>
@@ -185,6 +214,7 @@
   <url><loc>https://quizbwa.co.kr/ranking/speed-2/</loc><lastmod>2026-12-08</lastmod></url>
   <url><loc>https://quizbwa.co.kr/ranking/speed-3/</loc><lastmod>2026-12-08</lastmod></url>
   <url><loc>https://quizbwa.co.kr/ranking/speed-4/</loc><lastmod>2026-12-08</lastmod></url>
+  <url><loc>https://quizbwa.co.kr/ranking/speed-5/</loc><lastmod>2026-12-08</lastmod></url>
   <url><loc>https://quizbwa.co.kr/ranking/speed-11/</loc><lastmod>2026-12-08</lastmod></url>
   <url><loc>https://quizbwa.co.kr/ranking/speed-13/</loc><lastmod>2026-12-08</lastmod></url>
   <url><loc>https://quizbwa.co.kr/ranking/speed-15/</loc><lastmod>2026-12-08</lastmod></url>
