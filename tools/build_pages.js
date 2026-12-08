@@ -15,7 +15,7 @@ const tpl = read('index.html');
 const scripts = [...tpl.matchAll(/<script src="\/([^"?]+\.js)/g)].map((m) => m[1]).filter((f) => f !== 'app.js' && f !== 'translate.js');
 const ctx = { localStorage: { getItem: () => null, setItem() {} }, console };
 vm.createContext(ctx);
-vm.runInContext(scripts.map((f) => read(f)).join('\n;\n') + '\n;this.Q = QUIZZES; this.QF = QUIZ_FORMATS; this.G = GAMES; this.R = RANKINGS; this.RG = RANK_GROUPS; this.RL = rankLink; this.RT = rankSeoTitle; this.QA = quizAboutHtml; this.GA = gameAboutHtml; this.QS = QUESTIONS; this.SP = STUDY_PAGES; this.FT = { ANIMALS, SIGNS, animalYears, signRange, TAROT, LOTTO_RANKS, LOTTO_TOTAL, animalAboutHtml, signAboutHtml, SAJU_ABOUT, LOTTO_ABOUT }; this.RI = rankInsightHtml; this.RN = RANK_NOTES;', ctx);
+vm.runInContext(scripts.map((f) => read(f)).join('\n;\n') + '\n;this.Q = QUIZZES; this.QF = QUIZ_FORMATS; this.G = GAMES; this.R = RANKINGS; this.RG = RANK_GROUPS; this.RL = rankLink; this.RT = rankSeoTitle; this.QA = quizAboutHtml; this.GA = gameAboutHtml; this.QS = QUESTIONS; this.SP = STUDY_PAGES; this.FT = { ANIMALS, SIGNS, animalYears, signRange, TAROT, LOTTO_RANKS, LOTTO_TOTAL, animalAboutHtml, signAboutHtml, SAJU_ABOUT, LOTTO_ABOUT }; this.RI = rankInsightHtml; this.RN = RANK_NOTES; this.GS = GAME_SEO;', ctx);
 const QUIZZES = ctx.Q;
 const GAMES = ctx.G;
 const QUIZ_FORMATS = ctx.QF;
@@ -24,6 +24,7 @@ const RANK_GROUPS = ctx.RG;
 const rankLink = ctx.RL;
 const quizAboutHtml = ctx.QA; // 화면 아래 소개 글과 같은 내용 (guides.js)
 const gameAboutHtml = ctx.GA;
+const GAME_SEO = ctx.GS; // 게임마다 손으로 쓴 검색 제목·설명·첫 문단 (guides.js)
 const { buildStudy } = require('./study');
 const { buildArticles } = require('./articles');
 
@@ -164,23 +165,36 @@ urls.push('/make/');
 write(
   'games/index.html',
   page({
-    title: '뽑기 게임 - 맞혀봐',
-    desc: '구슬 추첨, 경주마, 사다리 타기, 돌림판. 모일 때 공정하게 정하는 뽑기 게임',
+    title: '뽑기 게임 - 사다리 타기·돌림판·제비뽑기·팀 나누기 무료 | 맞혀봐',
+    desc: '사다리 타기, 돌림판 룰렛, 제비뽑기, 팀 나누기, 주사위까지. 순서·당번·벌칙·조를 공정하게 정하는 무료 뽑기 게임과 휴대폰 하나로 하는 파티 게임을 모았어요. 설치도 회원가입도 필요 없어요.',
     url: `${SITE}/games/`,
     image: ogFile('games'),
-    body: `<h1>뽑기 게임</h1><p>순서·당번·벌칙을 공정하게 정하는 뽑기 게임과, 휴대폰 하나로 여럿이 즐기는 파티 게임, 혼자 기록에 도전하는 게임을 모았어요. 설치나 회원가입 없이 바로 쓸 수 있고, 입력한 이름과 설정은 내 기기에만 저장돼요. <a href="/guide/fair-picks/">사다리 타기는 정말 공평할까?</a> 같은 글도 함께 읽어 보세요.</p><ul>${GAMES.map((g) => `<li><a href="/game/${g.id}/">${esc(g.title)}</a> - ${esc(g.desc)}</li>`).join('')}</ul>`,
+    body: `<h1>뽑기 게임</h1><p>순서·당번·벌칙을 공정하게 정하는 뽑기 게임과, 휴대폰 하나로 여럿이 즐기는 파티 게임, 혼자 기록에 도전하는 게임을 모았어요. 설치나 회원가입 없이 주소만 열면 바로 쓸 수 있고, 적어 넣은 이름과 설정은 서버로 보내지 않고 내 기기에만 남아요.</p><p>무엇을 정해야 하는지에 따라 고르면 쉬워요. 한 명만 뽑을 때는 <a href="/game/ladder/">사다리 타기</a>나 <a href="/game/lots/">제비뽑기</a>, 여러 개 중에 하나를 고를 때는 <a href="/game/wheel/">돌림판</a>, 편을 갈라야 할 때는 <a href="/game/teams/">팀 나누기</a>가 맞아요. 뽑기 방식에 따라 공정함이 어떻게 달라지는지는 <a href="/guide/fair-picks/">사다리 타기는 정말 공평할까?</a>에 정리해 두었어요.</p><h2>무엇을 정해야 할 때 (뽑기)</h2><p>당번, 순서, 벌칙, 내기에서 질 사람을 정할 때 쓰는 게임이에요. 이름만 넣으면 되고 결과가 나오는 과정을 보여 주니 다들 수긍하기 쉬워요.</p><ul>${['ladder', 'wheel', 'lots', 'marble', 'horse', 'dice'].map((id) => { const g = GAMES.find((x) => x.id === id); return g ? `<li><a href="/game/${g.id}/">${esc(g.title)}</a> - ${esc(g.desc)}</li>` : ''; }).join('')}</ul><h2>편을 갈라야 할 때 (팀 짜기)</h2><p>인원을 고르게 나눠야 할 때예요. 남는 사람 없이 섞어 주고, 마음에 안 들면 다시 누르면 새로 섞여요.</p><ul>${['teams', 'lol'].map((id) => { const g = GAMES.find((x) => x.id === id); return g ? `<li><a href="/game/${g.id}/">${esc(g.title)}</a> - ${esc(g.desc)}</li>` : ''; }).join('')}</ul><h2>둘러앉아 같이 할 때 (파티 게임)</h2><p>휴대폰 한 대를 돌려 가며 하는 게임이에요. 따로 준비물이 없어서 모인 자리에서 바로 시작할 수 있어요.</p><ul>${['liar', 'bomb', 'croc', 'mini', 'memory'].map((id) => { const g = GAMES.find((x) => x.id === id); return g ? `<li><a href="/game/${g.id}/">${esc(g.title)}</a> - ${esc(g.desc)}</li>` : ''; }).join('')}</ul><h2>혼자 기록에 도전할 때</h2><p>내 기록이 남아서 전에 한 나와 겨루게 되는 게임이에요. 친구에게 기록을 보내 이겨 보라고 할 수도 있어요.</p><ul>${['reaction', 'apple', 'mole', 'dodge', 'simon', 'count', 'stroop', 'combo', 'odd', 'gauge', 'aim', 'track', 'rhythm', 'last', 'balance'].map((id) => { const g = GAMES.find((x) => x.id === id); return g ? `<li><a href="/game/${g.id}/">${esc(g.title)}</a> - ${esc(g.desc)}</li>` : ''; }).join('')}</ul>`,
   })
 );
 urls.push('/games/');
 for (const g of GAMES) {
+  const seo = GAME_SEO[g.id] || {};
   write(
     `game/${g.id}/index.html`,
     page({
-      title: `${g.title} - 맞혀봐`,
-      desc: `${g.desc}. 이름만 넣으면 바로 시작하는 무료 뽑기 게임`,
+      title: seo.title || `${g.title} - 맞혀봐`,
+      desc: seo.desc || `${g.desc}. 이름만 넣으면 바로 시작하는 무료 뽑기 게임`,
       url: `${SITE}/game/${g.id}/`,
       image: ogFile('game-' + g.id),
-      body: `<h1>${esc(g.title)}</h1><p>${esc(g.desc)}</p>${gameAboutHtml(g)}`,
+      body: `<h1>${esc(seo.h1 || g.title)}</h1><p>${esc(seo.lead || g.desc)}</p>${gameAboutHtml(g)}`,
+      ld: {
+        '@context': 'https://schema.org',
+        '@type': 'WebApplication',
+        name: g.title,
+        url: `${SITE}/game/${g.id}/`,
+        applicationCategory: 'GameApplication',
+        operatingSystem: '웹 브라우저',
+        description: seo.desc || g.desc,
+        inLanguage: 'ko',
+        isAccessibleForFree: true,
+        offers: { '@type': 'Offer', price: '0', priceCurrency: 'KRW' },
+      },
     })
   );
   urls.push(`/game/${g.id}/`);
@@ -312,7 +326,7 @@ write(
 // RSS (네이버 서치어드바이저에 제출) — 퀴즈·게임·랭킹 페이지 목록
 const rssItems = [
   ...QUIZZES.map((q) => ({ t: `${q.title}`, d: q.desc, u: `${SITE}/q/${q.id}/` })),
-  ...GAMES.map((g) => ({ t: `${g.title} - 뽑기 게임`, d: g.desc, u: `${SITE}/game/${g.id}/` })),
+  ...GAMES.map((g) => ({ t: (GAME_SEO[g.id] || {}).title || `${g.title} - 뽑기 게임`, d: (GAME_SEO[g.id] || {}).desc || g.desc, u: `${SITE}/game/${g.id}/` })),
 ];
 const xesc = (v) => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 write(

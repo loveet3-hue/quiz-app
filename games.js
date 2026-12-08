@@ -147,7 +147,8 @@ function gameCardHtml(g, { rank } = {}) {
 }
 
 function renderGamesHome() {
-  document.title = '게임 · 맞혀봐';
+  // 검색 결과에 쓰는 제목과 같게 둔다 (구글은 JS 실행 뒤 제목을 읽음)
+  document.title = '뽑기 게임 - 사다리 타기·돌림판·제비뽑기·팀 나누기 무료 | 맞혀봐';
   const draw = () => {
     const grid = app.querySelector('.games-grid');
     const plays = counts.get();
@@ -178,7 +179,7 @@ function renderGame(id) {
     nav('/games/');
     return;
   }
-  document.title = `${game.title} · 맞혀봐`;
+  document.title = (typeof GAME_SEO !== 'undefined' && GAME_SEO[game.id]?.title) || `${game.title} · 맞혀봐`;
   reportPlay('game-' + game.id);
   app.innerHTML = `
     <div class="play-head">
