@@ -5,20 +5,37 @@ const COVERS = (() => {
   const KO = "'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',sans-serif";
   const NUM = "'Arial Rounded MT Bold','Arial',sans-serif";
 
+  // 표지도 사이트와 같은 옷 — 그린 것 둘레에 굵은 먹색 선을 두르고,
+  // 그 선 그대로 오른쪽 아래로 한 번 더 깔아 단단한 그림자를 만든다.
+  // (그림 하나하나를 고치지 않고 여기 한 곳에서 전부에 걸린다)
   const make = (c1, c2, body) => {
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="400" height="300">
-      <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs>
+      <defs>
+        <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient>
+        <filter id="ink" x="-12%" y="-12%" width="124%" height="124%" color-interpolation-filters="sRGB">
+          <feMorphology in="SourceAlpha" operator="dilate" radius="5" result="fat"/>
+          <feFlood flood-color="#241d2e" result="ink"/>
+          <feComposite in="ink" in2="fat" operator="in" result="line"/>
+          <feOffset in="line" dx="5" dy="6" result="drop"/>
+          <feMerge>
+            <feMergeNode in="drop"/>
+            <feMergeNode in="line"/>
+            <feMergeNode in="SourceGraphic"/>
+          </feMerge>
+        </filter>
+      </defs>
       <rect width="400" height="300" fill="url(#g)"/>
       <circle cx="30" cy="30" r="80" fill="#fff" opacity=".22"/>
       <circle cx="385" cy="285" r="95" fill="#fff" opacity=".16"/>
       <circle cx="360" cy="40" r="14" fill="#fff" opacity=".35"/>
-      ${body}
+      <g filter="url(#ink)">${body}</g>
     </svg>`;
     return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
   };
 
-  // 그림자 하나로 통일 (살짝 떠 보이게)
-  const shadow = (cx, cy, rx) => `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${rx * 0.12}" fill="#000" opacity=".10"/>`;
+  // 예전의 흐릿한 바닥 그림자는 쓰지 않는다 (새 옷에는 부드러운 그림자가 없다).
+  // 그림마다 호출하는 자리는 그대로 두고 여기서만 비운다.
+  const shadow = () => '';
 
   return {
     // 사자성어: 족자

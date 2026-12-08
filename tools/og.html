@@ -211,6 +211,22 @@ async function main() {
     const n = q.generate ? '매번 새 문제' : `${q.questions.length}문제`;
     await card({ name: q.id, title: q.title, desc: `${q.desc} · ${n}`, category: q.category, cover: coverOf(q) });
   }
+  // 랭킹 묶음 5개 — /rankings/ 와 순위표 258쪽이 이 그림을 쓴다
+  const RANK_OG = {
+    web: ['사이트·앱 1위 맞히기', '방문자 1위 사이트, 구독자 1위 유튜브 채널은?'],
+    sales: ['판매·흥행 1위 맞히기', '가장 많이 팔린 차, 가장 많이 본 영화는? 1위를 맞혀 보세요'],
+    sports: ['우승 횟수 1위 맞히기', '롤드컵·월드컵·챔스… 가장 많이 우승한 팀은?'],
+    world: ['세계 1위 맞히기', '가장 높은 산, 가장 큰 나라… 2·3위를 보고 1위를 맞혀 보세요'],
+    speed: ['가장 빠른 1위 맞히기', '동물·자동차·기차·육상 기록, 제일 빠른 건 누구?'],
+  };
+  for (const g of RANK_GROUPS) {
+    const name = 'rank-' + g.id;
+    if (!want(name) || !RANK_OG[g.id]) continue;
+    const [title, desc] = RANK_OG[g.id];
+    const n = RANKINGS.filter((b) => b.group === g.id).length;
+    await card({ name, title, desc: `${desc} · ${n}문제`, category: '랭킹', cover: { src: COVERS[name] } });
+  }
+
   log('끝');
   window.DONE = true;
 }

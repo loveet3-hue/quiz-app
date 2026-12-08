@@ -2716,3 +2716,18 @@ body { font-weight: 500; }
 }
 .rk-emoji { border: 2px solid var(--ink); }
 .rk-no { border: 2px solid var(--ink); }
+
+/* 사진 표지·국기 표지도 같은 굵은 선으로 */
+.cover .framed img.inset {
+  border: 3px solid var(--ink);
+  box-shadow: 4px 5px 0 var(--ink);
+}
+.flag-grid img { border: 3px solid var(--ink); border-radius: 8px; }
+.vs-mark { border: 3px solid var(--ink); }
+.cover-text { -webkit-text-stroke: 0; text-shadow: 2px 3px 0 var(--ink); }
+
+/* 갈래 묶음 카드 안의 작은 표지 */
+.fmt-card { border: 2px solid var(--ink); box-shadow: 0 4px 0 var(--ink); }
+.fmt-covers .cover { border: 2px solid var(--ink); border-bottom-width: 2px; }
+.fmt-covers .flag-grid img { border-width: 2px; border-radius: 5px; }
+.fmt-ico { border: 2px solid var(--ink); }
