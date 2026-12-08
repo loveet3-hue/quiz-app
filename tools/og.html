@@ -205,6 +205,16 @@ async function main() {
     name: 'games', title: '모일 때 꼭 필요한 뽑기 게임', category: '게임',
     desc: GAMES.map((g) => g.title).join(' · '), cover: { tiles: GAMES.slice(0, 4).map((g) => g.cover()) }, cta: '바로 뽑기 →',
   });
+  const FORTUNE_CARDS = [
+    { name: 'fortune', title: '오늘의 운세, 매일 자정에 새로', desc: '띠별 운세 · 별자리 운세 · 총운 · 금전 · 애정 · 건강', cta: '오늘 운세 보기 →' },
+    { name: 'saju', title: '생년월일로 보는 무료 사주팔자', desc: '네 기둥과 오행 · 일간으로 보는 성격 · 가입 없이 바로', cta: '내 사주 보기 →' },
+    { name: 'tarot', title: '오늘의 타로 카드 뽑기', desc: '78장에서 한 장 · 과거 현재 미래 세 장 · 해석까지', cta: '카드 뽑기 →' },
+    { name: 'lotto', title: '로또 번호 생성기와 당첨 확률', desc: '자동 번호 뽑기 · 1등 확률이 왜 814만 분의 1인지까지', cta: '번호 뽑기 →' },
+  ];
+  for (const f of FORTUNE_CARDS) {
+    if (!want(f.name)) continue;
+    await card({ name: f.name, title: f.title, desc: f.desc, category: '운세', cover: { src: COVERS[f.name] }, cta: f.cta });
+  }
   for (const g of GAMES) if (want('game-' + g.id)) await card({ name: 'game-' + g.id, title: g.title, desc: g.desc, category: '게임', cover: { src: g.cover() }, cta: '바로 시작 →' });
   for (const q of QUIZZES) {
     if (!want(q.id)) continue;

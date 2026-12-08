@@ -747,6 +747,56 @@ const COVERS = (() => {
       <text x="320" y="96" font-family="${NUM}" font-size="30" font-weight="700" fill="#fff" text-anchor="middle">?</text>`),
 
     // 시계
+    // 오늘의 운세: 수정구와 초승달 (띠별·별자리 운세가 같이 씀)
+    fortune: make('#ece2ff', '#b7a0ff', `
+      ${shadow(200, 262, 80)}
+      <path d="M156 236h88l12 20H144z" fill="#8a6a4d"/>
+      <rect x="150" y="226" width="100" height="14" rx="7" fill="#a8835f"/>
+      <circle cx="200" cy="152" r="80" fill="#2a2450"/>
+      <circle cx="222" cy="130" r="22" fill="#ffd166"/>
+      <circle cx="214" cy="124" r="6" fill="#e8b73f" opacity=".7"/>
+      <path d="M152 186l32-24 30 20 28-30" fill="none" stroke="#fff" stroke-width="3" opacity=".55" stroke-linecap="round" stroke-linejoin="round"/>
+      ${[[146, 118, 7], [252, 136, 9], [168, 196, 6], [236, 192, 7]]
+        .map(([x, y, r]) => `<path d="M${x} ${y - r}l${r * 0.34} ${r * 0.66} ${r * 0.66} ${r * 0.34}-${r * 0.66} ${r * 0.34}-${r * 0.34} ${r * 0.66}-${r * 0.34}-${r * 0.66}-${r * 0.66}-${r * 0.34} ${r * 0.66}-${r * 0.34}z" fill="#fff"/>`)
+        .join('')}
+      <ellipse cx="172" cy="124" rx="24" ry="16" fill="#fff" opacity=".2" transform="rotate(-28 172 124)"/>`),
+
+    // 사주팔자: 네 기둥 패
+    saju: make('#ffeede', '#ffc89b', `
+      ${shadow(200, 256, 110)}
+      ${[['年', 0], ['月', 1], ['日', 2], ['時', 3]].map(([ch, i]) => `
+        <g transform="rotate(${[-5, 2, -2, 5][i]} ${110 + i * 60} 156)">
+          <rect x="${84 + i * 60}" y="${92 + (i % 2) * 10}" width="52" height="128" rx="10" fill="#fffaf0"/>
+          <rect x="${90 + i * 60}" y="${98 + (i % 2) * 10}" width="40" height="116" rx="6" fill="none" stroke="#e2cfae" stroke-width="3"/>
+          <text x="${110 + i * 60}" y="${150 + (i % 2) * 10}" font-family="'Songti SC','Apple Myungjo','Noto Serif KR',serif" font-size="30" font-weight="700" fill="#4a3a2a" text-anchor="middle">${ch}</text>
+          <text x="${110 + i * 60}" y="${194 + (i % 2) * 10}" font-family="'Songti SC','Apple Myungjo','Noto Serif KR',serif" font-size="26" font-weight="700" fill="#c0392b" text-anchor="middle">${['甲', '丙', '戊', '庚'][i]}</text>
+        </g>`).join('')}`),
+
+    // 타로: 부채처럼 펼친 카드 석 장
+    tarot: make('#e4e0ff', '#9d8bff', `
+      ${shadow(200, 254, 104)}
+      ${[-26, 26].map((deg) => `
+        <g transform="rotate(${deg} 200 268)">
+          <rect x="168" y="86" width="64" height="118" rx="10" fill="#efeaff"/>
+          <rect x="174" y="92" width="52" height="106" rx="6" fill="none" stroke="#bcaeea" stroke-width="3"/>
+        </g>`).join('')}
+      <rect x="166" y="78" width="68" height="124" rx="10" fill="#fffdf5"/>
+      <rect x="172" y="84" width="56" height="112" rx="6" fill="none" stroke="#d8c58a" stroke-width="3"/>
+      <circle cx="200" cy="124" r="20" fill="#f2b51d"/>
+      <circle cx="193" cy="118" r="6" fill="#dda50f" opacity=".7"/>
+      <path d="M200 150l5 11 11 5-11 5-5 11-5-11-11-5 11-5z" fill="#7c5cff"/>`),
+
+    // 로또: 번호 공 세 개
+    lotto: make('#dff6ea', '#9fe3c4', `
+      ${shadow(200, 254, 112)}
+      ${[[138, 176, 40, '#f2b51d', '#9a6f00', '7'], [200, 134, 44, '#e5484d', '#8e1f23', '24'], [262, 180, 38, '#4f8cff', '#1c3f8f', '13']]
+        .map(([cx, cy, r, fill, ink, n]) => `
+          <circle cx="${cx}" cy="${cy}" r="${r}" fill="${fill}"/>
+          <circle cx="${cx - r * 0.3}" cy="${cy - r * 0.35}" r="${r * 0.3}" fill="#fff" opacity=".35"/>
+          <circle cx="${cx}" cy="${cy}" r="${r * 0.62}" fill="#fff"/>
+          <text x="${cx}" y="${cy + r * 0.26}" font-family="${NUM}" font-size="${r * 0.78}" font-weight="700" fill="${ink}" text-anchor="middle">${n}</text>`)
+        .join('')}`),
+
     clock: make('#ebe6ff', '#cbbcff', `
       ${shadow(200, 264, 84)}
       <circle cx="200" cy="148" r="100" fill="#fff" stroke="#2b2233" stroke-width="10"/>

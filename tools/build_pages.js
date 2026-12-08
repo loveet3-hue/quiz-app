@@ -253,7 +253,7 @@ write(
     title: '무료 사주팔자 보기 - 생년월일시로 보는 내 사주·오행 | 맞혀봐',
     desc: '생년월일과 태어난 시간을 넣으면 사주팔자 여덟 글자와 오행 균형, 타고난 성향, 오늘의 기운을 무료로 알려 드려요. 입력한 정보는 저장·전송하지 않아요.',
     url: `${SITE}/saju/`,
-    image: ogFile('fortune'),
+    image: ogFile('saju'),
     body: `<h1>무료 사주팔자 보기</h1>${FT.SAJU_ABOUT}`,
   })
 );
@@ -264,7 +264,7 @@ write(
     title: '무료 타로 카드 뽑기 - 오늘의 타로·과거 현재 미래 | 맞혀봐',
     desc: '질문을 떠올리고 타로 카드를 뽑아 보세요. 오늘의 타로 한 장, 과거·현재·미래 세 장 뽑기로 메이저 아르카나 22장의 정방향·역방향 풀이를 무료로 알려 드려요.',
     url: `${SITE}/tarot/`,
-    image: ogFile('fortune'),
+    image: ogFile('tarot'),
     body: `<h1>무료 타로 카드 뽑기</h1><ul>${FT.TAROT.map((c) => `<li>${c[0]} (${c[1]}) - 정방향: ${c[3]}. ${c[4]} 역방향: ${c[5]}. ${c[6]}</li>`).join('')}</ul>`,
   })
 );
@@ -276,7 +276,7 @@ write(
     desc: '로또 6/45 번호를 무작위로 뽑고, 1등 814만 5,060분의 1 등 등수별 실제 당첨 확률과 그 번호로 100년 동안 샀을 때 결과를 모의실험해 드려요.',
     url: `${SITE}/lotto/`,
     noAds: true, // 복권 관련 페이지는 광고 정책상 애매하니 광고를 붙이지 않음
-    image: ogFile('fortune'),
+    image: ogFile('lotto'),
     body: `<h1>로또 번호 생성기와 당첨 확률</h1><ul>${FT.LOTTO_RANKS.map((r) => `<li>${r.label} (${r.rule}): ${Math.round(FT.LOTTO_TOTAL / r.ways).toLocaleString('ko-KR')}분의 1</li>`).join('')}</ul>${FT.LOTTO_ABOUT}`,
   })
 );
