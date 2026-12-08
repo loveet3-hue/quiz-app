@@ -12,6 +12,15 @@ const CONFIG = {
     key: 'sb_publishable_IcOJnWKSyIh7fzOLx6f1qg_zaZHf6Oa',
   },
 
+  // 카카오톡 공유. 카카오 개발자 사이트(developers.kakao.com)에서
+  //   내 애플리케이션 만들기 > 앱 키 > JavaScript 키 를 넣고,
+  //   플랫폼 > Web 에 https://quizbwa.co.kr 을 등록하고, 카카오 로그인 없이 쓰는 '카카오톡 공유'를 켠다.
+  // 도메인이 등록된 곳에서만 동작하는 공개용 키다. REST API 키·Admin 키는 절대 여기 넣지 않는다.
+  // 비워 두면 공유 칸에 카카오톡 버튼이 아예 나오지 않는다 (링크 복사만).
+  KAKAO: {
+    key: '',
+  },
+
   // 광고 (Google 애드센스). 승인 후 client와 슬롯 번호를 넣으면 실제 광고가 나온다.
   ADS: {
     client: 'ca-pub-3499693117852626', // 애드센스 게시자 번호 (광고 단위 번호는 아래 slots에)

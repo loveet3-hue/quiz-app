@@ -1368,6 +1368,72 @@ async function copyText(str) {
     return false;
   }
 }
+/* ───────── 카카오톡 공유 ───────── */
+// CONFIG.KAKAO.key (카카오 개발자 사이트 > 내 애플리케이션 > 앱 키 > JavaScript 키) 가 있을 때만 버튼이 나온다.
+// 도메인을 등록한 곳에서만 쓸 수 있는 공개용 키라 사이트 코드에 들어가도 된다.
+// SDK는 버튼을 누른 순간 한 번만 받아 온다 (모든 페이지에서 미리 받지 않음). 받은 파일이 바뀌면 integrity 가 막는다.
+const KAKAO_SDK = 'https://t1.kakaocdn.net/kakao_js_sdk/2.8.5/kakao.min.js';
+const KAKAO_SDK_HASH = 'sha384-v6JKY3z4FUkWq21oZDHZe74YvuPk/WUrVLrDHTBojHXClOSa3iXy7sCXPY1jkFbj';
+let kakaoPending = null;
+const kakaoKey = () => (typeof CONFIG !== 'undefined' && CONFIG.KAKAO && CONFIG.KAKAO.key) || '';
+
+function kakaoReady() {
+  if (!kakaoKey()) return Promise.resolve(null);
+  if (window.Kakao?.isInitialized?.()) return Promise.resolve(window.Kakao);
+  if (kakaoPending) return kakaoPending;
+  kakaoPending = new Promise((done) => {
+    const s = document.createElement('script');
+    s.src = KAKAO_SDK;
+    s.integrity = KAKAO_SDK_HASH;
+    s.crossOrigin = 'anonymous';
+    s.onload = () => {
+      try {
+        if (!window.Kakao.isInitialized()) window.Kakao.init(kakaoKey());
+        done(window.Kakao);
+      } catch {
+        done(null);
+      }
+    };
+    s.onerror = () => {
+      kakaoPending = null; // 한 번 실패해도 다시 눌러 볼 수 있게
+      done(null);
+    };
+    document.head.appendChild(s);
+  });
+  return kakaoPending;
+}
+
+// 공유 카드에 쓸 미리보기 그림. tools/build_pages.js 의 og/ 그림 규칙과 같게 둔다
+function shareImage(url) {
+  const p = new URL(url, location.origin).pathname;
+  const pick = (name) => `${location.origin}/og/${name}.jpg`;
+  let m;
+  if ((m = p.match(/^\/q\/([^/]+)\//))) return pick(m[1]);
+  if ((m = p.match(/^\/game\/([^/]+)\//))) return pick('game-' + m[1]);
+  if ((m = p.match(/^\/ranking\/([a-z]+)-\d+/))) return pick('rank-' + m[1]);
+  if (p.startsWith('/games')) return pick('games');
+  return pick('home');
+}
+
+async function sendKakao(text, url) {
+  const K = await kakaoReady();
+  if (!K) return toast('카카오톡 공유를 쓸 수 없어요. 링크를 복사해서 보내세요');
+  try {
+    K.Share.sendDefault({
+      objectType: 'feed',
+      content: {
+        title: text,
+        description: '맞혀봐 · 설치도 가입도 없이 바로 열려요',
+        imageUrl: shareImage(url),
+        link: { mobileWebUrl: url, webUrl: url },
+      },
+      buttons: [{ title: '나도 해보기', link: { mobileWebUrl: url, webUrl: url } }],
+    });
+  } catch {
+    toast('카카오톡 창을 열지 못했어요. 링크를 복사해서 보내세요');
+  }
+}
+
 function shareBox(host, text, url) {
   if (host.nextElementSibling?.classList.contains('share-box')) host.nextElementSibling.remove();
   const box = document.createElement('div');
@@ -1376,7 +1442,8 @@ function shareBox(host, text, url) {
     <p class="share-msg">${esc(text)}</p>
     <input class="share-url" readonly value="${esc(url)}" aria-label="공유 링크">
     <div class="share-btns">
-      <button class="btn" data-act="copy">📋 링크 복사</button>
+      ${kakaoKey() ? '<button class="btn kakao" data-act="kakao">카카오톡으로 보내기</button>' : ''}
+      <button class="btn${kakaoKey() ? ' ghost' : ''}" data-act="copy">📋 링크 복사</button>
       ${navigator.share ? '<button class="btn ghost" data-act="send">다른 앱으로 보내기</button>' : ''}
     </div>`;
   host.after(box);
@@ -1393,7 +1460,8 @@ function shareBox(host, text, url) {
   };
   box.querySelector('[data-act="copy"]').addEventListener('click', copy);
   box.querySelector('[data-act="send"]')?.addEventListener('click', () => navigator.share({ title: '맞혀봐', text, url }).catch(() => {}));
-  copy();
+  box.querySelector('[data-act="kakao"]')?.addEventListener('click', () => sendKakao(text, url));
+  if (!kakaoKey()) copy(); // 카톡 버튼이 있으면 무엇으로 보낼지 직접 고르게 둔다
   box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 }
 

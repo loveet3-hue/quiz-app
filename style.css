@@ -1875,8 +1875,12 @@ a.icon-btn { display: inline-grid; place-items: center; }
 .share-box { margin-top: 10px; padding: 14px; border-radius: var(--radius); background: var(--surface-2); display: grid; gap: 10px; }
 .share-msg { margin: 0; font-size: 14px; line-height: 1.5; color: var(--text-2); word-break: keep-all; }
 .share-url { width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--text); font-size: 16px; }
-.share-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.share-btns .btn:only-child { grid-column: 1 / -1; }
+.share-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.share-btns .btn { flex: 1 1 calc(50% - 4px); }
+/* 카카오톡 버튼은 한 줄을 다 쓰고 맨 위에 (카카오 브랜드 색은 바꾸지 않는다) */
+.share-btns .btn.kakao { flex-basis: 100%; }
+.btn.kakao { background: #fee500; color: #191600; }
+.btn.kakao:active { background: #f2d900; }
 .vs-banner { margin: 0; padding: 12px 16px; border-radius: var(--radius); background: var(--good-soft); color: var(--good); font-weight: 700; line-height: 1.5; text-align: center; word-break: keep-all; }
 .vs-result { margin: 4px 0 0; font-weight: 700; word-break: keep-all; }
 

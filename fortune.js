@@ -303,7 +303,9 @@ function bindBack(back) {
   app.querySelector('[data-act="back"]')?.addEventListener('click', () => nav(back));
 }
 
-async function shareFortune(text, url) {
+async function shareFortune(text, url, host) {
+  // 공유 칸(링크 복사·카카오톡·다른 앱)을 붙일 자리가 있으면 퀴즈·게임과 같은 칸을 쓴다
+  if (host && typeof shareBox === 'function') return shareBox(host, text, url);
   if (navigator.share) {
     try {
       await navigator.share({ title: '맞혀봐 운세', text, url });
@@ -422,7 +424,7 @@ function renderAnimal(a) {
     ${SITE_FOOT}`;
   bindBack('/fortune/');
   app.querySelector('[data-act="share"]').addEventListener('click', () =>
-    shareFortune(`${a.emoji} ${a.name}띠 오늘의 운세: 총운 ${'★'.repeat(f.cats[0].stars)} "${f.cats[0].text}"`, `${location.origin}/fortune/${a.id}/`)
+    shareFortune(`${a.emoji} ${a.name}띠 오늘의 운세: 총운 ${'★'.repeat(f.cats[0].stars)} "${f.cats[0].text}"`, `${location.origin}/fortune/${a.id}/`, app.querySelector('.game-actions'))
   );
 }
 
@@ -437,7 +439,7 @@ function renderSign(s) {
     ${SITE_FOOT}`;
   bindBack('/fortune/');
   app.querySelector('[data-act="share"]').addEventListener('click', () =>
-    shareFortune(`${s.emoji} ${s.name} 오늘의 운세: 총운 ${'★'.repeat(f.cats[0].stars)} "${f.cats[0].text}"`, `${location.origin}/fortune/${s.id}/`)
+    shareFortune(`${s.emoji} ${s.name} 오늘의 운세: 총운 ${'★'.repeat(f.cats[0].stars)} "${f.cats[0].text}"`, `${location.origin}/fortune/${s.id}/`, app.querySelector('.game-actions'))
   );
 }
 
@@ -540,7 +542,7 @@ function renderSajuResult(box, ymd, hour, name) {
       <p class="ft-note">월주는 절기 날짜로 계산해 경계일엔 하루 차이가 날 수 있어요. 재미로만 봐 주세요.</p>
     </div>`;
   box.querySelector('[data-act="share"]').addEventListener('click', () =>
-    shareFortune(`나는 ${me[0]}${STEMS[p.day.s][2]} 일간! "${DAY_MASTER[me[0]].split('.')[0]}" 너의 사주는?`, `${location.origin}/saju/`)
+    shareFortune(`나는 ${me[0]}${STEMS[p.day.s][2]} 일간! "${DAY_MASTER[me[0]].split('.')[0]}" 너의 사주는?`, `${location.origin}/saju/`, box.querySelector('.game-actions'))
   );
 }
 
@@ -615,7 +617,7 @@ function renderTarot() {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     });
     result.querySelector('[data-act="share"]').addEventListener('click', () =>
-      shareFortune(`🃏 내가 뽑은 타로: ${picks.map((p) => `${TAROT[p.i][0]}${p.rev ? '(역)' : ''}`).join(' · ')}. 너도 한 장 뽑아 봐!`, `${location.origin}/tarot/`)
+      shareFortune(`🃏 내가 뽑은 타로: ${picks.map((p) => `${TAROT[p.i][0]}${p.rev ? '(역)' : ''}`).join(' · ')}. 너도 한 장 뽑아 봐!`, `${location.origin}/tarot/`, result.querySelector('.game-actions'))
     );
     setTimeout(() => result.scrollIntoView({ behavior: 'smooth', block: 'start' }), 300);
   });
@@ -748,7 +750,7 @@ function renderLotto() {
       <p class="ft-note">${count}게임을 사면 1등 확률은 ${count}/8,145,060 (${fmtPct(count / LOTTO_TOTAL)})로 늘어나요.</p>
       <div class="game-actions"><button class="btn ghost block" data-act="share">📣 번호 보내기</button><button class="btn ghost block" data-act="copy">📋 번호 복사</button></div>`;
     const text = sets.map((s, k) => `${'ABCDE'[k]}: ${s.join(', ')}`).join('\n');
-    out.querySelector('[data-act="share"]').addEventListener('click', () => shareFortune(`🎱 맞혀봐가 뽑아 준 로또 번호\n${text}`, `${location.origin}/lotto/`));
+    out.querySelector('[data-act="share"]').addEventListener('click', () => shareFortune(`🎱 맞혀봐가 뽑아 준 로또 번호\n${text}`, `${location.origin}/lotto/`, out.querySelector('.game-actions')));
     out.querySelector('[data-act="copy"]').addEventListener('click', async () => {
       try {
         await navigator.clipboard.writeText(text);
