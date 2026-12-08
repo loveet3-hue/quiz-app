@@ -321,7 +321,8 @@ begin
   end if;
 
   delete from user_quiz where code = p_code;
-  delete from comments where quiz_id = 'u-' || p_code;  -- 퀴즈가 사라지면 그 퀴즈 댓글도 같이
+  delete from comments  where quiz_id = 'u-' || p_code;  -- 퀴즈가 사라지면 그 퀴즈 댓글도 같이
+  delete from score_hist where quiz_id = 'u-' || p_code;  -- 상위 % 집계도 같이
   return json_build_object('ok', true);
 end;
 $$;
