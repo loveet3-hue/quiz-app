@@ -837,6 +837,11 @@ function bestTimeLine(mine) {
 }
 
 // 시작 화면: 문제 수와 제한 시간을 고르고 나서 풀기 시작한다 (/q/<퀴즈>/)
+// 시작 화면에 접어 둔 설정을 한 줄로 요약
+function optSummary(countText, timerText) {
+  return `${countText} · ${timerText === '없음' ? '시간 제한 없음' : `한 문제 ${timerText}`}`;
+}
+
 function renderStart(id) {
   const quiz = QUIZZES.find((q) => q.id === id);
   if (!quiz) {
@@ -867,23 +872,30 @@ function renderStart(id) {
     <section class="start-card">
       <h1 class="start-title">${esc(quiz.title)}</h1>
       <p class="start-desc">${esc(quiz.desc)}</p>
-      <p class="start-pool">${quiz.generate ? '풀 때마다 문제가 새로 만들어져요' : `문제 ${pool}개 가운데 골라서 나와요`}</p>
-
-      <div class="opt-group">
-        <span class="opt-label">몇 문제 풀까요?</span>
-        <div class="opt-row" data-opt="count">
-          ${choices.map((v) => `<button type="button" class="opt-chip${v === count ? ' on' : ''}" data-v="${v}">${esc(countLabel(v))}</button>`).join('')}
-        </div>
-      </div>
-      <div class="opt-group">
-        <span class="opt-label">한 문제에 걸리는 시간</span>
-        <div class="opt-row" data-opt="timer">
-          ${PLAY_TIMERS.map((v) => `<button type="button" class="opt-chip${v === timer ? ' on' : ''}" data-v="${v}">${esc(timerLabel(v))}</button>`).join('')}
-        </div>
-        <p class="opt-note">시간이 지나면 넘어가요. 처음이면 '없음'으로 풀어 보세요.</p>
-      </div>
 
       <button class="btn block big" data-act="go">시작하기</button>
+
+      <button type="button" class="opt-toggle" data-act="opts" aria-expanded="false">
+        <span data-role="optsum">${esc(optSummary(countLabel(count), timerLabel(timer)))}</span>
+        <em>바꾸기</em>
+      </button>
+      <div class="opt-panel" data-role="optpanel" hidden>
+        <div class="opt-group">
+          <span class="opt-label">몇 문제 풀까요?</span>
+          <div class="opt-row" data-opt="count">
+            ${choices.map((v) => `<button type="button" class="opt-chip${v === count ? ' on' : ''}" data-v="${v}">${esc(countLabel(v))}</button>`).join('')}
+          </div>
+          <p class="opt-note">${quiz.generate ? '풀 때마다 문제가 새로 만들어져요.' : `들어 있는 문제 ${pool}개 가운데 골라서 나와요.`}</p>
+        </div>
+        <div class="opt-group">
+          <span class="opt-label">한 문제에 걸리는 시간</span>
+          <div class="opt-row" data-opt="timer">
+            ${PLAY_TIMERS.map((v) => `<button type="button" class="opt-chip${v === timer ? ' on' : ''}" data-v="${v}">${esc(timerLabel(v))}</button>`).join('')}
+          </div>
+          <p class="opt-note">시간이 지나면 넘어가요. 처음이면 '없음'으로 풀어 보세요.</p>
+        </div>
+      </div>
+
       ${left ? `<button class="btn block ghost" data-act="wrong">✏️ 못 맞힌 ${left}문제만 풀기</button>` : ''}
       ${mine ? `<p class="start-mine">내 최고 기록 ${mine.best} / ${mine.total}${bestTimeLine(mine)}</p>` : ''}
     </section>
@@ -904,7 +916,19 @@ function renderStart(id) {
       if (row.dataset.opt === 'count') count = v;
       else timer = v;
       playOpts.save({ count, timer });
+      const sum = app.querySelector('[data-role="optsum"]');
+      if (sum) sum.textContent = optSummary(countLabel(count), timerLabel(timer));
     });
+  });
+
+  // 설정은 접어 둔다. 바꾸고 싶은 사람만 펼쳐 보게
+  const optBtn = app.querySelector('[data-act="opts"]');
+  const optPanel = app.querySelector('[data-role="optpanel"]');
+  optBtn?.addEventListener('click', () => {
+    const open = optPanel.hidden;
+    optPanel.hidden = !open;
+    optBtn.setAttribute('aria-expanded', String(open));
+    optBtn.querySelector('em').textContent = open ? '접기' : '바꾸기';
   });
   app.querySelector('[data-act="go"]').addEventListener('click', () => startQuiz(quiz.id, { count, timer }));
   app.querySelector('[data-act="wrong"]')?.addEventListener('click', () => startQuiz(quiz.id, { wrongOnly: true, timer }));
@@ -1081,7 +1105,6 @@ function renderQuestion() {
       ${q.credit || quiz.credit ? `<p class="credit">${esc(q.credit || quiz.credit)}</p>` : ''}
       ${translatedAnswerHtml(q)}
     </div>
-    ${quiz.userMade ? '' : quizAboutHtml(quiz, QUIZZES)}
   `;
 
   // 다음 문제 사진 미리 받아두기
