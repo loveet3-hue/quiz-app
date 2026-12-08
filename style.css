@@ -2763,3 +2763,32 @@ body { font-weight: 500; }
   padding: 0; touch-action: manipulation;
 }
 .mini-odd button.here { box-shadow: 0 0 0 4px var(--bad); animation: pop .3s ease; }
+
+/* 순간 개수 세기: 점이 잠깐 떴다 사라지고, 아래에서 개수를 고름 */
+.mini-count {
+  display: grid; gap: 14px; padding: 20px 16px;
+  border: 2px solid var(--ink); border-radius: var(--radius);
+  background: var(--surface); box-shadow: 0 4px 0 var(--ink); text-align: center;
+}
+.count-field {
+  position: relative; width: 100%; max-width: 340px; margin: 0 auto;
+  aspect-ratio: 4 / 3; border: 2px dashed var(--line); border-radius: 14px;
+  background: var(--surface-2); overflow: hidden;
+}
+.count-field i {
+  position: absolute; width: 16px; height: 16px; margin: -8px 0 0 -8px;
+  border-radius: 50%; background: var(--primary);
+  box-shadow: 0 0 0 2px var(--surface-2);
+}
+.count-field.hide i { display: none; }
+.count-field.hide::after {
+  content: '몇 개였을까요?'; position: absolute; inset: 0;
+  display: grid; place-items: center; font-weight: 800; color: var(--text-3);
+}
+.count-pick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; max-width: 340px; margin: 0 auto; width: 100%; }
+.count-pick button {
+  padding: 14px 0; font-size: 20px; font-weight: 800;
+  border: 2px solid var(--ink); border-radius: 12px;
+  background: var(--surface); box-shadow: 0 3px 0 var(--ink); touch-action: manipulation;
+}
+.count-pick button.bad { background: var(--bad); color: #fff; animation: shake .3s ease; }

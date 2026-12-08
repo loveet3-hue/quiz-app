@@ -701,6 +701,16 @@ const COVERS = (() => {
       }).join('')).join('')}`),
 
     // 다른 색 찾기: 한 칸만 색이 다른 격자 + 돋보기
+    // 순간 개수 세기: 점이 흩어진 판 + 사라지는 점 + 물음표
+    'game-count': make('#e8f7ff', '#c5e6ff', `
+      <rect x="84" y="62" width="232" height="176" rx="16" fill="#fffef8" stroke="#2d3142" stroke-width="5"/>
+      ${[[128,100],[186,92],[250,108],[286,150],[120,160],[168,146],[224,166],[276,206],[146,208],[206,212]].map(([x,y],i)=>
+        `<circle cx="${x}" cy="${y}" r="13" fill="${i % 3 === 0 ? '#7c5cff' : '#4cc9f0'}" opacity="${i > 6 ? '.35' : '1'}"/>`).join('')}
+      <g transform="translate(300 232)">
+        <circle cx="0" cy="0" r="34" fill="#ffd166" stroke="#2d3142" stroke-width="5"/>
+        <text x="0" y="12" text-anchor="middle" font-size="40" font-weight="800" fill="#2d3142">?</text>
+      </g>`),
+
     'game-odd': make('#f3ecff', '#d9c8ff', `
       ${Array.from({ length: 9 }, (_, i) => {
         const cx = 120 + (i % 3) * 76;
