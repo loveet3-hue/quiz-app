@@ -1802,6 +1802,7 @@ a.icon-btn { display: inline-grid; place-items: center; }
 .ft-form { display: grid; gap: 12px; margin-bottom: 18px; }
 .ft-form input[type="date"] { width: 100%; height: 48px; padding: 0 14px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--text); font: inherit; font-size: 16px; }
 /* 사주표 */
+.sj-who { margin: 0 0 4px; font-size: 19px; font-weight: 800; color: var(--text); text-align: center; }
 .sj-table { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .sj-col { display: flex; flex-direction: column; gap: 6px; text-align: center; }
 .sj-label { font-size: 13px; font-weight: 700; color: var(--text-3); }
