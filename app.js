@@ -204,6 +204,24 @@ async function sbCall(fn, body) {
   }
 }
 
+// 오류 글까지 받아야 하는 곳(댓글 쓰기)에서 쓴다. { ok, data, error } 꼴로 돌려준다
+async function sbTry(fn, body) {
+  if (!sbOn()) return { ok: false, error: '지금은 댓글을 쓸 수 없어요' };
+  const { url, key } = CONFIG.SUPABASE;
+  try {
+    const res = await fetch(`${url.replace(/\/$/, '')}/rest/v1/rpc/${fn}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: key, Authorization: `Bearer ${key}` },
+      body: JSON.stringify(body || {}),
+    });
+    const data = await res.json().catch(() => null);
+    if (res.ok) return { ok: true, data };
+    return { ok: false, error: data?.message || '잠시 뒤에 다시 해 주세요' };
+  } catch {
+    return { ok: false, error: '인터넷이 끊겼나 봐요' };
+  }
+}
+
 const reportScore = (quizId, total, score) => sbCall('report_score', { p_quiz: quizId, p_total: total, p_score: score });
 
 // 상위 %를 보여 주기 시작하는 판수. 이보다 적으면 숫자가 들쭉날쭉해서 안 보여 준다
@@ -657,6 +675,150 @@ function pickWrong(quiz, want) {
   return shuffle(quiz.questions.filter((q) => keys.has(qKey(q)))).slice(0, want || quiz.perPlay);
 }
 
+/* ───────── 댓글 ───────── */
+// 로그인 없이 이름과 내용만 받는다. 욕설·연락처·링크는 서버(supabase/comments.sql)에서 막고,
+// 신고가 세 번 쌓이면 자동으로 가려진다. 쓴 이름은 이 기기에 기억해 둔다.
+
+const nickStore = {
+  get() {
+    try { return localStorage.getItem('quiz-nick') || ''; } catch { return ''; }
+  },
+  save(v) {
+    try { localStorage.setItem('quiz-nick', v); } catch { /* 무시 */ }
+  },
+};
+
+// 같은 기기에서 같은 댓글을 여러 번 신고하지 못하게
+const reported = {
+  all() {
+    try { return JSON.parse(localStorage.getItem('quiz-reported') || '[]'); } catch { return []; }
+  },
+  has(id) { return this.all().includes(id); },
+  add(id) {
+    const list = this.all();
+    if (!list.includes(id)) list.push(id);
+    try { localStorage.setItem('quiz-reported', JSON.stringify(list.slice(-200))); } catch { /* 무시 */ }
+  },
+};
+
+function whenText(iso) {
+  const t = new Date(iso);
+  if (Number.isNaN(t.getTime())) return '';
+  const min = Math.floor((Date.now() - t.getTime()) / 60000);
+  if (min < 1) return '방금';
+  if (min < 60) return `${min}분 전`;
+  if (min < 24 * 60) return `${Math.floor(min / 60)}시간 전`;
+  return `${t.getMonth() + 1}월 ${t.getDate()}일`;
+}
+
+function commentHtml(c) {
+  const mine = reported.has(c.id);
+  return `
+    <li class="cmt" data-id="${c.id}">
+      <div class="cmt-head">
+        <b>${esc(c.nickname)}</b>
+        <span>${esc(whenText(c.created_at))}</span>
+        <button type="button" class="cmt-report" data-act="report"${mine ? ' disabled' : ''}>${mine ? '신고함' : '신고'}</button>
+      </div>
+      <p class="cmt-body-text">${esc(c.body)}</p>
+    </li>`;
+}
+
+function commentsHtml() {
+  return `
+    <section class="comments" data-role="comments">
+      <h2 class="sec-title">💬 댓글 <span data-role="ccount"></span></h2>
+      <div class="cmt-form">
+        <div class="cmt-row">
+          <input class="cmt-nick" type="text" maxlength="12" placeholder="이름" aria-label="이름"
+                 autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(nickStore.get())}">
+          <button type="button" class="btn" data-act="post">쓰기</button>
+        </div>
+        <textarea class="cmt-body" maxlength="300" rows="2" aria-label="댓글 내용"
+                  placeholder="이 퀴즈 어땠나요?"></textarea>
+        <p class="cmt-guide">이름·학교·전화번호처럼 나를 알아볼 수 있는 건 적지 마세요. 욕설과 링크는 올라가지 않아요.</p>
+        <p class="cmt-err" data-role="cerr" hidden></p>
+      </div>
+      <ul class="cmt-list" data-role="clist"><li class="cmt-empty">댓글을 불러오는 중…</li></ul>
+      <button type="button" class="btn ghost block cmt-more" data-act="more" hidden>더 보기</button>
+    </section>`;
+}
+
+// 댓글 묶음을 움직이게 한다 (목록 받아오기, 쓰기, 신고, 더 보기)
+function wireComments(quizId) {
+  const sec = app.querySelector('[data-role="comments"]');
+  if (!sec) return;
+  const list = sec.querySelector('[data-role="clist"]');
+  const countEl = sec.querySelector('[data-role="ccount"]');
+  const errEl = sec.querySelector('[data-role="cerr"]');
+  const moreBtn = sec.querySelector('[data-act="more"]');
+  const nickEl = sec.querySelector('.cmt-nick');
+  const bodyEl = sec.querySelector('.cmt-body');
+  let oldest = null;
+  let shown = 0;
+
+  const showErr = (msg) => {
+    errEl.hidden = !msg;
+    errEl.textContent = msg || '';
+  };
+
+  const paint = (items, append) => {
+    const html = items.map(commentHtml).join('');
+    if (append) list.insertAdjacentHTML('beforeend', html);
+    else list.innerHTML = html || '<li class="cmt-empty">아직 댓글이 없어요. 첫 댓글을 남겨 보세요!</li>';
+    if (items.length) oldest = items[items.length - 1].id;
+    shown += items.length;
+  };
+
+  const load = async (append) => {
+    const r = await sbTry('list_comments', { p_quiz: quizId, p_limit: 20, p_before: append ? oldest : null });
+    if (!r.ok) {
+      list.innerHTML = '<li class="cmt-empty">댓글을 불러오지 못했어요</li>';
+      return;
+    }
+    const total = r.data?.total || 0;
+    countEl.textContent = total ? `(${total.toLocaleString('ko-KR')})` : '';
+    paint(r.data?.items || [], append);
+    moreBtn.hidden = shown >= total;
+  };
+
+  sec.querySelector('[data-act="post"]').addEventListener('click', async (e) => {
+    const btn = e.currentTarget;
+    const nick = nickEl.value.trim();
+    const body = bodyEl.value.trim();
+    if (!nick) { showErr('이름을 써 주세요'); nickEl.focus(); return; }
+    if (body.length < 2) { showErr('댓글은 2자 이상 써 주세요'); bodyEl.focus(); return; }
+    btn.disabled = true;
+    showErr('');
+    const r = await sbTry('post_comment', { p_quiz: quizId, p_nick: nick, p_body: body });
+    btn.disabled = false;
+    if (!r.ok) { showErr(r.error); return; }
+    nickStore.save(nick);
+    bodyEl.value = '';
+    oldest = null;
+    shown = 0;
+    await load(false);
+    toast('댓글을 올렸어요');
+  });
+
+  list.addEventListener('click', async (e) => {
+    const btn = e.target.closest('[data-act="report"]');
+    if (!btn || btn.disabled) return;
+    const li = btn.closest('.cmt');
+    const id = Number(li?.dataset.id);
+    if (!id || !confirm('이 댓글을 신고할까요? 여러 명이 신고하면 가려집니다.')) return;
+    btn.disabled = true;
+    btn.textContent = '신고함';
+    reported.add(id);
+    const r = await sbTry('report_comment', { p_id: id });
+    if (r.ok && r.data?.hidden) li.remove();
+    toast('신고했어요');
+  });
+
+  moreBtn.addEventListener('click', () => load(true));
+  load(false);
+}
+
 // 만점 최단 기록 가운데 가장 많이 푼 판의 기록 한 줄 (기록이 없으면 빈 글)
 function bestTimeLine(mine) {
   const times = mine.times || (mine.bestTime && mine.total ? { [mine.total]: mine.bestTime } : {});
@@ -717,6 +879,7 @@ function renderStart(id) {
     </section>
     ${quiz.noAds ? '' : adHtml('start')}
     ${quizAboutHtml(quiz, QUIZZES)}
+    ${sbOn() ? commentsHtml() : ''}
   `;
 
   // 단추를 누르면 그 줄에서만 켜진 표시를 옮기고 값을 저장한다
@@ -734,6 +897,7 @@ function renderStart(id) {
   app.querySelector('[data-act="go"]').addEventListener('click', () => startQuiz(quiz.id, { count, timer }));
   app.querySelector('[data-act="wrong"]')?.addEventListener('click', () => startQuiz(quiz.id, { wrongOnly: true, timer }));
   app.querySelector('[data-act="home"]').addEventListener('click', () => nav(quiz.format ? `/quizzes/${quiz.format}/` : '/quizzes/'));
+  wireComments(quiz.id);
   fillAds();
   window.scrollTo(0, 0);
 }
