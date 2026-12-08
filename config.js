@@ -8,8 +8,8 @@ const CONFIG = {
   // (supabase/schema.sql). service_role 키는 절대 여기 넣지 않는다.
   // 비워 두면 상위 %를 아예 안 보여 준다.
   SUPABASE: {
-    url: '',
-    key: '',
+    url: 'https://gtcnxngkxfqhqagujfkk.supabase.co',
+    key: 'sb_publishable_IcOJnWKSyIh7fzOLx6f1qg_zaZHf6Oa',
   },
 
   // 광고 (Google 애드센스). 승인 후 client와 슬롯 번호를 넣으면 실제 광고가 나온다.

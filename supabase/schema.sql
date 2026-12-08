@@ -2,11 +2,16 @@
 --
 -- 적용하는 법: 수파베이스 대시보드 → SQL Editor → New query 에 이 파일을 통째로
 -- 붙여 넣고 Run. 여러 번 돌려도 탈이 없게 써 뒀다.
+-- (-- 로 시작하는 설명 줄을 빼면 나머지는 전부 영문이라, 브라우저로 직접
+--  입력할 때도 글자가 깨지지 않는다. 실제로 돌아가는 문장은 똑같다.)
 --
 -- 중요 — anon 키는 브라우저에 그대로 실려 누구나 볼 수 있다(저장소도 공개).
 -- 그래서 표마다 RLS(줄 단위 보안)를 켜고, 쓰기는 아래 함수로만 할 수 있게 막는다.
 -- 표에 정책(policy)을 하나도 안 만들면 anon 키로는 그 표를 직접 읽지도 쓰지도 못한다.
--- service_role 키는 절대 사이트 코드나 저장소에 넣지 않는다.
+-- 사이트에 넣는 키는 Settings → API Keys 의 Publishable key(sb_publishable_…)다.
+-- 바로 아래 Secret keys(sb_secret_…)는 RLS를 통과하는 키라 절대 넣지 않는다.
+--
+-- 2026-12-08 적용함: 프로젝트 quizbwa (서울, 무료)
 
 -- ───────── 점수 분포 (상위 % 계산용) ─────────
 -- 판마다 한 줄씩 쌓으면 한없이 커지니, (퀴즈, 문제 수, 점수)별 횟수만 센다.
@@ -37,13 +42,13 @@ declare
 begin
   -- 이상한 값으로 표를 불리지 못하게 막는다
   if p_quiz !~ '^[a-z0-9_-]{1,40}$' then
-    raise exception '퀴즈 정보가 올바르지 않아요';
+    raise exception 'bad quiz id';
   end if;
   if p_total < 1 or p_total > 500 then
-    raise exception '문제 수가 올바르지 않아요';
+    raise exception 'bad total';
   end if;
   if p_score < 0 or p_score > p_total then
-    raise exception '점수가 올바르지 않아요';
+    raise exception 'bad score';
   end if;
 
   insert into score_hist (quiz_id, total, score, n)
