@@ -74,6 +74,14 @@
   .links a { background: var(--surface-2); padding: 8px 12px; border-radius: 10px; font-size: 14px; color: var(--text); }
   .loading { text-align: center; color: var(--text-2); padding: 60px 0; }
   .sec-err { color: var(--bad); font-size: 13px; }
+  .bad-t { color: var(--bad); }
+  tr.dim > td { opacity: .55; }
+  .mod-acts { display: inline-flex; gap: 6px; }
+  .mod-acts button { padding: 5px 10px; font-size: 13px; }
+  .mod-acts button.danger { background: rgba(229, 72, 77, .14); color: var(--bad); }
+  .pwform { display: flex; gap: 8px; margin: 10px 0 0; max-width: 420px; }
+  .pwform input { flex: 1; min-width: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; font: inherit; background: var(--surface-2); color: var(--text); }
+  button.link { background: none; padding: 0; color: var(--primary); text-decoration: underline; font-size: 13px; }
 </style>
 </head>
 <body>
@@ -134,6 +142,7 @@ async function load(fresh) {
     }
     await names();
     render(r.data);
+    modLoad();
   } catch (err) {
     root.innerHTML = `<p class="loading">불러오지 못했어요: ${esc(err.message)}<br><br><button onclick="load(true)">다시 시도</button></p>`;
   }
@@ -307,6 +316,8 @@ function render(d) {
         <p class="muted">미국 Council Bluffs·Ashburn 등은 대부분 검색엔진 로봇이에요.</p>
       </section>
 
+      <section class="card" id="mod"><h2>🚨 신고함</h2><p class="muted">불러오는 중…</p></section>
+
       <section class="card">
         <h2>🔗 바로가기</h2>
         <div class="links">
@@ -322,6 +333,150 @@ function render(d) {
         </div>
       </section>
     </div>`;
+}
+
+/* ───────── 신고함 (수파베이스) ───────── */
+// 댓글과 '만든 퀴즈'는 수파베이스에 있다. 여기선 관리 비밀번호를 같이 보내야만 손댈 수 있다.
+// 비밀번호는 수파베이스 대시보드에서 한 번 정해 둔다 (supabase/admin.sql 맨 아래 참고).
+
+const SB = { url: 'https://gtcnxngkxfqhqagujfkk.supabase.co', key: 'sb_publishable_IcOJnWKSyIh7fzOLx6f1qg_zaZHf6Oa' };
+const SBPW_KEY = 'qadm-sbpw';
+const getSbPw = () => { try { return localStorage.getItem(SBPW_KEY) || ''; } catch { return ''; } };
+const setSbPw = (v) => { try { v ? localStorage.setItem(SBPW_KEY, v) : localStorage.removeItem(SBPW_KEY); } catch { /* 무시 */ } };
+
+async function sbCall(fn, body) {
+  const res = await fetch(`${SB.url}/rest/v1/rpc/${fn}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', apikey: SB.key, Authorization: `Bearer ${SB.key}` },
+    body: JSON.stringify(body || {}),
+  });
+  const data = await res.json().catch(() => null);
+  if (!res.ok) throw new Error(data?.message || '불러오지 못했어요');
+  if (data && data.ok === false) throw new Error(data.error || '할 수 없는 일이에요'); // 비밀번호 틀림 등
+  return data;
+}
+
+const when = (iso) => new Date(iso).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+
+function modBox(msg) {
+  return `<section class="card" id="mod"><h2>🚨 신고함 <small>댓글 · 만든 퀴즈</small></h2>${msg}</section>`;
+}
+
+// 비밀번호를 아직 안 넣었을 때
+function modAskPw(err = '') {
+  const box = document.getElementById('mod');
+  if (!box) return;
+  box.innerHTML = `
+    <h2>🚨 신고함 <small>댓글 · 만든 퀴즈</small></h2>
+    <p class="note">신고된 글을 보려면 <b>관리 비밀번호</b>를 한 번 넣어 주세요. 이 기기에만 저장돼요.</p>
+    <form class="pwform">
+      <input type="password" name="pw" placeholder="관리 비밀번호" autocomplete="off" required>
+      <button class="primary">확인</button>
+    </form>
+    <p class="sec-err">${esc(err)}</p>`;
+  const f = box.querySelector('form');
+  f.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const pw = f.pw.value;
+    const btn = f.querySelector('button');
+    btn.disabled = true;
+    btn.textContent = '확인 중…';
+    try {
+      const d = await sbCall('admin_board', { p_pw: pw });
+      setSbPw(pw);
+      modRender(d);
+    } catch (err2) {
+      modAskPw(err2.message);
+    }
+  });
+}
+
+async function modLoad() {
+  const pw = getSbPw();
+  if (!pw) return modAskPw();
+  const box = document.getElementById('mod');
+  if (box) box.innerHTML = '<h2>🚨 신고함</h2><p class="muted">불러오는 중…</p>';
+  try {
+    modRender(await sbCall('admin_board', { p_pw: pw }));
+  } catch (err) {
+    setSbPw('');
+    modAskPw(err.message);
+  }
+}
+
+// 단추 하나 누를 때
+async function modDo(kind, id, what) {
+  const label = { show: '다시 보이게 할까요?', hide: '가릴까요?', delete: '아주 지울까요? 되돌릴 수 없어요.' }[what];
+  if (!confirm(label)) return;
+  try {
+    if (kind === 'c') await sbCall('admin_comment', { p_pw: getSbPw(), p_id: Number(id), p_do: what });
+    else await sbCall('admin_quiz', { p_pw: getSbPw(), p_code: id, p_do: what });
+    modLoad();
+  } catch (err) {
+    alert(err.message);
+  }
+}
+
+function modActs(kind, id, hidden) {
+  return `<span class="mod-acts">
+    ${hidden ? `<button data-mod="${kind}|${esc(id)}|show">다시 보이기</button>` : `<button data-mod="${kind}|${esc(id)}|hide">가리기</button>`}
+    <button class="danger" data-mod="${kind}|${esc(id)}|delete">지우기</button>
+  </span>`;
+}
+
+function modRender(d) {
+  const box = document.getElementById('mod');
+  if (!box) return;
+  const s = d.stats || {};
+  const cs = d.reported_comments || [];
+  const qs = d.reported_quizzes || [];
+  const rs = d.recent_quizzes || [];
+  const 할일 = cs.length + qs.length;
+
+  const quizRows = (list, 신고만) =>
+    list.map((q) => `<tr${q.hidden ? ' class="dim"' : ''}>
+      <td class="t"><a href="https://quizbwa.co.kr/u/${esc(q.code)}/" target="_blank" rel="noopener">${esc(q.title)}</a>
+        <div class="muted">${esc(q.nickname)} · ${q.n}문제 · ${when(q.created_at)}${q.hidden ? ' · <b class="bad-t">가려짐</b>' : ''}</div></td>
+      <td class="n">${num(q.plays)}</td>
+      <td class="n">${q.reports ? `<b class="bad-t">${q.reports}</b>` : '–'}</td>
+      <td class="n">${modActs('q', q.code, q.hidden)}</td>
+    </tr>`);
+
+  box.innerHTML = `
+    <h2>🚨 신고함 <small>${할일 ? `처리할 것 ${할일}건` : '처리할 것 없음'}</small></h2>
+    <div class="kpis">
+      <div class="kpi"><span>댓글</span><b>${num(s.comments)}</b><em>오늘 ${num(s.comments_today)} · 가려짐 ${num(s.comments_hidden)}</em></div>
+      <div class="kpi"><span>만든 퀴즈</span><b>${num(s.quizzes)}</b><em>오늘 ${num(s.quizzes_today)} · 가려짐 ${num(s.quizzes_hidden)}</em></div>
+      <div class="kpi"><span>만든 퀴즈 푼 횟수</span><b>${num(s.quiz_plays)}</b></div>
+    </div>
+
+    <h2 style="margin-top:16px">신고된 댓글 <small>${cs.length}건</small></h2>
+    ${table([{ h: '댓글' }, { h: '퀴즈' }, { h: '신고', n: 1 }, { h: '', n: 1 }], cs.map((c) => `
+      <tr${c.hidden ? ' class="dim"' : ''}>
+        <td class="t"><b>${esc(c.nickname)}</b> ${esc(c.body)}
+          <div class="muted">${when(c.created_at)}${c.hidden ? ' · <b class="bad-t">가려짐</b>' : ''}</div></td>
+        <td class="t">${c.quiz_id.startsWith('u-')
+          ? `<a href="https://quizbwa.co.kr/u/${esc(c.quiz_id.slice(2))}/" target="_blank" rel="noopener">${esc(c.quiz_id)}</a>`
+          : `<a href="https://quizbwa.co.kr/q/${esc(c.quiz_id)}/" target="_blank" rel="noopener">${esc(playName(c.quiz_id))}</a>`}</td>
+        <td class="n"><b class="bad-t">${c.reports}</b></td>
+        <td class="n">${modActs('c', c.id, c.hidden)}</td>
+      </tr>`))}
+
+    <h2 style="margin-top:16px">신고된 퀴즈 <small>${qs.length}건</small></h2>
+    ${table([{ h: '퀴즈' }, { h: '푼 횟수', n: 1 }, { h: '신고', n: 1 }, { h: '', n: 1 }], quizRows(qs, true))}
+
+    <h2 style="margin-top:16px">최근 만든 퀴즈 <small>최신 30개</small></h2>
+    ${table([{ h: '퀴즈' }, { h: '푼 횟수', n: 1 }, { h: '신고', n: 1 }, { h: '', n: 1 }], quizRows(rs, false))}
+
+    <p class="muted">신고가 3번 쌓이면 자동으로 가려져요. '다시 보이기'를 누르면 신고 수가 0으로 돌아갑니다.
+      비밀번호를 바꾸려면 <button class="link" onclick="setSbPw('');modAskPw()">여기</button>를 누르세요.</p>`;
+
+  box.querySelectorAll('[data-mod]').forEach((b) => {
+    b.addEventListener('click', () => {
+      const [kind, id, what] = b.dataset.mod.split('|');
+      modDo(kind, id, what);
+    });
+  });
 }
 
 load();
