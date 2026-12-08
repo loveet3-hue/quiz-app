@@ -206,6 +206,9 @@ async function sbCall(fn, body) {
 
 const reportScore = (quizId, total, score) => sbCall('report_score', { p_quiz: quizId, p_total: total, p_score: score });
 
+// 상위 %를 보여 주기 시작하는 판수. 이보다 적으면 숫자가 들쭉날쭉해서 안 보여 준다
+const MIN_RANK_PLAYS = 20;
+
 function adHtml(name) {
   const ads = typeof CONFIG !== 'undefined' ? CONFIG.ADS : null;
   if (!ads) return '';
@@ -1132,11 +1135,16 @@ function renderResult() {
       if (!r || play !== mine) return; // 그 사이 다른 화면으로 갔으면 그만둔다
       const el = app.querySelector('[data-role="rank"]');
       if (!el) return;
-      play.rank = r.percent;
+      play.rank = r.plays >= MIN_RANK_PLAYS ? r.percent : 0;
       el.hidden = false;
-      el.innerHTML = r.plays > 1
-        ? `상위 <b>${r.percent}%</b> <span>· 지금까지 ${r.plays.toLocaleString('ko-KR')}판</span>`
-        : '<span>이 설정으로 푼 첫 번째 사람이에요!</span>';
+      const n = r.plays.toLocaleString('ko-KR');
+      // 기록이 몇 판 안 되면 '상위 몇 %'가 말이 안 된다 (2판뿐인데 만점이 상위 50%가 되는 식).
+      // 그래서 어느 정도 쌓이기 전에는 판수만 보여 준다.
+      el.innerHTML = r.plays >= MIN_RANK_PLAYS
+        ? `상위 <b>${r.percent}%</b> <span>· 지금까지 ${n}판</span>`
+        : r.plays > 1
+          ? `<span>이 설정으로 ${n}판째예요. 여럿이 풀면 상위 %가 나와요</span>`
+          : '<span>이 설정으로 푼 첫 번째 사람이에요!</span>';
     });
   }
 }
