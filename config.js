@@ -9,6 +9,7 @@ const CONFIG = {
     slots: {
       homeFeed: '', // 목록 중간 (카드 6개 뒤)
       homeBottom: '', // 목록 맨 아래
+      start: '', // 퀴즈 시작 화면 (문제 수·시간 고르는 곳)
       result: '', // 결과 화면
     },
     placeholder: false, // client가 비어 있을 때 '광고 영역' 자리 표시를 보여줄지 (지금은 숨김)

@@ -253,8 +253,7 @@ function coverHtml(quiz) {
 
 function cardHtml(quiz, { rank, stats } = {}) {
   const s = stats?.[quiz.id];
-  const n = quiz.generate ? quiz.perPlay : Math.min(quiz.perPlay, quiz.questions.length);
-  const pool = quiz.generate ? '매번 새 문제' : `전체 ${quiz.questions.length}문제`;
+  const pool = quiz.generate ? '매번 새 문제' : `${quiz.questions.length}문제`;
   return `
     <a class="card" href="/q/${esc(quiz.id)}/">
       <div class="cover">${coverHtml(quiz)}<span class="badge">${esc(quiz.category)}</span>${
@@ -262,9 +261,7 @@ function cardHtml(quiz, { rank, stats } = {}) {
       }${rank ? `<span class="rank-no">${rank}</span>` : ''}</div>
       <div class="card-body">
         <h2 class="card-title">${esc(quiz.title)}</h2>
-        <div class="card-meta">${pool} · 한 판 ${n}문제${
-          s?.bestTime ? ` · 만점 <b>${formatTime(s.bestTime)}</b>` : s ? ` · 최고 <b>${s.best}/${s.total}</b>` : ''
-        }</div>
+        <div class="card-meta">${pool}${s ? ` · 내 최고 <b>${s.best}/${s.total}</b>` : ''}</div>
       </div>
     </a>`;
 }
@@ -568,8 +565,44 @@ const wrong = {
   },
 };
 
-function pickFresh(quiz) {
-  const n = Math.min(quiz.perPlay, quiz.questions.length);
+/* ───────── 한 판 설정 (문제 수·제한 시간) ───────── */
+// 퀴즈마다 문제가 100개쯤 있는데 한 판에 10문제만 내보내고 있었다.
+// 몇 문제 풀지, 한 문제에 몇 초를 줄지 사람이 고르게 한다. 고른 값은 이 기기에 남는다.
+const PLAY_COUNTS = [10, 20, 30, 50];
+const PLAY_TIMERS = [0, 3, 5, 10, 30];
+
+const playOpts = {
+  get() {
+    try {
+      const o = JSON.parse(localStorage.getItem('quiz-opts') || '{}');
+      const count = PLAY_COUNTS.includes(Number(o.count)) || Number(o.count) > 0 ? Number(o.count) : 10;
+      const timer = PLAY_TIMERS.includes(Number(o.timer)) ? Number(o.timer) : 0;
+      return { count, timer };
+    } catch {
+      return { count: 10, timer: 0 };
+    }
+  },
+  save(o) {
+    try { localStorage.setItem('quiz-opts', JSON.stringify(o)); } catch { /* 무시 */ }
+  },
+};
+
+// 이 퀴즈에서 낼 수 있는 문제 수 (그때그때 만드는 퀴즈는 얼마든지 만들 수 있음)
+function poolSize(quiz) {
+  return quiz.generate ? 0 : quiz.questions.length;
+}
+
+// 고를 수 있는 문제 수 단추 목록. 문제가 모자라면 그 수는 빼고, 끝에 '전체'를 더한다
+function countChoices(quiz) {
+  const pool = poolSize(quiz);
+  if (!pool) return PLAY_COUNTS.slice();
+  const list = PLAY_COUNTS.filter((n) => n < pool);
+  list.push(pool);
+  return list;
+}
+
+function pickFresh(quiz, want) {
+  const n = Math.min(want || quiz.perPlay, quiz.questions.length);
   let used = seen.get(quiz.id);
   let fresh = quiz.questions.filter((q) => !used.has(qKey(q)));
   if (fresh.length === 0) {
@@ -593,9 +626,90 @@ let play = null;
 let autoNextTimer;
 
 // 오답 노트: 틀린 채로 남아 있는 문제만 골라 한 판을 만든다
-function pickWrong(quiz) {
+function pickWrong(quiz, want) {
   const keys = new Set(wrong.get(quiz.id));
-  return shuffle(quiz.questions.filter((q) => keys.has(qKey(q)))).slice(0, quiz.perPlay);
+  return shuffle(quiz.questions.filter((q) => keys.has(qKey(q)))).slice(0, want || quiz.perPlay);
+}
+
+// 만점 최단 기록 가운데 가장 많이 푼 판의 기록 한 줄 (기록이 없으면 빈 글)
+function bestTimeLine(mine) {
+  const times = mine.times || (mine.bestTime && mine.total ? { [mine.total]: mine.bestTime } : {});
+  const totals = Object.keys(times).map(Number).filter((t) => times[t]).sort((a, b) => b - a);
+  return totals.length ? ` · ${totals[0]}문제 만점 ${formatTime(times[totals[0]])}` : '';
+}
+
+// 시작 화면: 문제 수와 제한 시간을 고르고 나서 풀기 시작한다 (/q/<퀴즈>/)
+function renderStart(id) {
+  const quiz = QUIZZES.find((q) => q.id === id);
+  if (!quiz) {
+    nav('/');
+    return;
+  }
+  play = null;
+  document.title = `${quiz.title} · 맞혀봐`;
+
+  const pool = poolSize(quiz);
+  const choices = countChoices(quiz);
+  const o = playOpts.get();
+  // 저장해 둔 값이 이 퀴즈에서 쓸 수 없는 수면 가장 가까운 수로 맞춘다
+  let count = choices.includes(o.count) ? o.count : choices.reduce((a, b) => (Math.abs(b - o.count) < Math.abs(a - o.count) ? b : a), choices[0]);
+  let timer = o.timer;
+
+  const stats = store.get();
+  const mine = stats[quiz.id];
+  const left = quiz.generate ? 0 : wrong.get(quiz.id).length;
+  const countLabel = (v) => (pool && v === pool ? `전체 ${v}문제` : `${v}문제`);
+  const timerLabel = (v) => (v === 0 ? '없음' : `${v}초`);
+
+  app.innerHTML = `
+    <div class="play-head">
+      <button class="icon-btn" data-act="home" aria-label="목록으로">←</button>
+      <span class="counter">${esc(quiz.title)}</span>
+    </div>
+    <section class="start-card">
+      <h1 class="start-title">${esc(quiz.title)}</h1>
+      <p class="start-desc">${esc(quiz.desc)}</p>
+      <p class="start-pool">${quiz.generate ? '풀 때마다 문제가 새로 만들어져요' : `문제 ${pool}개 가운데 골라서 나와요`}</p>
+
+      <div class="opt-group">
+        <span class="opt-label">몇 문제 풀까요?</span>
+        <div class="opt-row" data-opt="count">
+          ${choices.map((v) => `<button type="button" class="opt-chip${v === count ? ' on' : ''}" data-v="${v}">${esc(countLabel(v))}</button>`).join('')}
+        </div>
+      </div>
+      <div class="opt-group">
+        <span class="opt-label">한 문제에 걸리는 시간</span>
+        <div class="opt-row" data-opt="timer">
+          ${PLAY_TIMERS.map((v) => `<button type="button" class="opt-chip${v === timer ? ' on' : ''}" data-v="${v}">${esc(timerLabel(v))}</button>`).join('')}
+        </div>
+        <p class="opt-note">시간이 지나면 넘어가요. 처음이면 '없음'으로 풀어 보세요.</p>
+      </div>
+
+      <button class="btn block big" data-act="go">시작하기</button>
+      ${left ? `<button class="btn block ghost" data-act="wrong">✏️ 못 맞힌 ${left}문제만 풀기</button>` : ''}
+      ${mine ? `<p class="start-mine">내 최고 기록 ${mine.best} / ${mine.total}${bestTimeLine(mine)}</p>` : ''}
+    </section>
+    ${quiz.noAds ? '' : adHtml('start')}
+    ${quizAboutHtml(quiz, QUIZZES)}
+  `;
+
+  // 단추를 누르면 그 줄에서만 켜진 표시를 옮기고 값을 저장한다
+  app.querySelectorAll('.opt-row').forEach((row) => {
+    row.addEventListener('click', (e) => {
+      const btn = e.target.closest('.opt-chip');
+      if (!btn) return;
+      row.querySelectorAll('.opt-chip').forEach((b) => b.classList.toggle('on', b === btn));
+      const v = Number(btn.dataset.v);
+      if (row.dataset.opt === 'count') count = v;
+      else timer = v;
+      playOpts.save({ count, timer });
+    });
+  });
+  app.querySelector('[data-act="go"]').addEventListener('click', () => startQuiz(quiz.id, { count, timer }));
+  app.querySelector('[data-act="wrong"]')?.addEventListener('click', () => startQuiz(quiz.id, { wrongOnly: true, timer }));
+  app.querySelector('[data-act="home"]').addEventListener('click', () => nav(quiz.format ? `/quizzes/${quiz.format}/` : '/quizzes/'));
+  fillAds();
+  window.scrollTo(0, 0);
 }
 
 function startQuiz(id, opts = {}) {
@@ -605,10 +719,16 @@ function startQuiz(id, opts = {}) {
     return;
   }
   const wrongOnly = !!opts.wrongOnly && !quiz.generate && wrong.get(quiz.id).length > 0;
-  const picked = wrongOnly ? pickWrong(quiz) : quiz.generate ? quiz.generate(quiz.perPlay) : pickFresh(quiz);
+  const saved = playOpts.get();
+  // 오답 노트는 틀린 문제를 다 내보내므로 문제 수를 따로 안 고른다
+  const want = wrongOnly ? wrong.get(quiz.id).length : Math.min(opts.count || saved.count, poolSize(quiz) || 999);
+  const timer = PLAY_TIMERS.includes(Number(opts.timer)) ? Number(opts.timer) : saved.timer;
+  const picked = wrongOnly ? pickWrong(quiz, want) : quiz.generate ? quiz.generate(want) : pickFresh(quiz, want);
   play = {
     quiz,
     wrongOnly,
+    timer,
+    count: want,
     items: picked.map((q) => ({ q: quiz.exact ? { ...q, exact: true } : q, input: '', result: null, hinted: false, passed: false })),
     idx: 0,
     phase: 'ask',
@@ -681,8 +801,36 @@ function mediaHtml(q) {
   return '';
 }
 
+// 남은 시간 세기. 0이 되면 '모르겠어요'와 같게 처리하고 넘어간다
+let tickTimer;
+function stopTick() {
+  clearInterval(tickTimer);
+  tickTimer = null;
+}
+function startTick() {
+  stopTick();
+  const el = app.querySelector('[data-role="timer"]');
+  if (!play || !play.timer || !el) return;
+  const until = Date.now() + play.timer * 1000;
+  const paint = () => {
+    if (!play || play.phase !== 'ask') return stopTick();
+    const leftMs = Math.max(0, until - Date.now());
+    el.textContent = `${Math.ceil(leftMs / 1000)}초`;
+    el.classList.toggle('urgent', leftMs <= 3000);
+    if (leftMs > 0) return;
+    stopTick();
+    const item = play.items[play.idx];
+    item.passed = true;
+    item.timeout = true;
+    showFeedback(null);
+  };
+  paint();
+  tickTimer = setInterval(paint, 100);
+}
+
 function renderQuestion() {
   clearTimeout(autoNextTimer);
+  stopTick();
   stopMelody();
   const { quiz, items, idx } = play;
   const item = items[idx];
@@ -694,6 +842,7 @@ function renderQuestion() {
       <button class="icon-btn" data-act="quit" aria-label="그만하기">✕</button>
       <div class="progress" aria-hidden="true"><span style="width:${(idx / total) * 100}%"></span></div>
       <span class="counter">${play.wrongOnly ? '✏️ ' : ''}${idx + 1} / ${total}</span>
+      ${play.timer ? '<span class="timer" data-role="timer" aria-live="off"></span>' : ''}
     </div>
     ${play.wrongOnly ? '<p class="wrong-mode">오답 노트 — 전에 못 맞힌 문제예요</p>' : ''}
     <div class="qcard">
@@ -767,11 +916,12 @@ function renderQuestion() {
   });
   app.querySelector('[data-act="quit"]').addEventListener('click', () => {
     if (play.idx === 0 || confirm('퀴즈를 그만할까요? 지금까지 푼 기록은 남지 않아요.')) {
-      const f = play.quiz.format;
-      play = null;
-      nav(f ? `/quizzes/${f}/` : '/quizzes/');
+      stopTick();
+      nav(`/q/${play.quiz.id}/`);
     }
   });
+
+  startTick();
 }
 
 function submit() {
@@ -797,6 +947,7 @@ function showFeedback(result) {
   }
   play.phase = 'feedback';
   play.feedbackAt = Date.now();
+  stopTick();
 
   const input = app.querySelector('.answer-input');
   input.readOnly = true;
@@ -805,7 +956,9 @@ function showFeedback(result) {
   const last = play.idx === play.items.length - 1;
   const good = !!result;
   sfx(good ? 'ok' : 'bad');
-  const msg = good ? (result === 'close' ? '정답! (비슷하게 써도 인정)' : '정답!') : item.passed ? '정답은' : '아쉬워요, 정답은';
+  const msg = good
+    ? result === 'close' ? '정답! (비슷하게 써도 인정)' : '정답!'
+    : item.timeout ? '시간 초과! 정답은' : item.passed ? '정답은' : '아쉬워요, 정답은';
 
   app.querySelector('[data-role="after"]').innerHTML = `
     <div class="feedback ${good ? 'good' : 'bad'}">
@@ -849,24 +1002,32 @@ function gradeOf(ratio) {
 }
 
 function renderResult() {
+  stopTick();
   const { quiz, items } = play;
+  const again = { count: play.count, timer: play.timer }; // '다시 풀기'는 방금 쓴 설정 그대로
   const total = items.length;
   const score = items.filter((i) => i.result).length;
   const timeMs = Date.now() - play.startedAt;
 
   const stats = store.get();
   const prev = stats[quiz.id];
-  const isBest = !prev || score > prev.best;
-  // 전부 맞혔을 때만 시간 기록 (가장 빠른 기록 하나 보관)
+  // 한 판 문제 수를 고르게 되면서 10문제 만점과 50문제 20개를 그냥 견줄 수 없게 됐다.
+  // 그래서 최고 기록은 정답률로 견주고, 같으면 더 많이 푼 쪽을 높게 본다.
+  const prevRatio = prev && prev.total ? prev.best / prev.total : -1;
+  const ratio = score / total;
+  const isBest = !prev || ratio > prevRatio || (ratio === prevRatio && total > prev.total);
   const perfect = score === total;
   sfx(score * 2 >= total ? 'win' : 'lose');
-  const prevTime = prev?.bestTime;
+  // 만점 최단 시간도 문제 수마다 따로 센다. 예전 기록(bestTime)은 그 판의 문제 수 칸에 옮겨 둔다
+  const times = { ...(prev?.times || (prev?.bestTime && prev?.total ? { [prev.total]: prev.bestTime } : {})) };
+  const prevTime = times[total];
   const newTimeRecord = perfect && (!prevTime || timeMs < prevTime);
+  if (newTimeRecord) times[total] = timeMs;
   stats[quiz.id] = {
     plays: (prev?.plays || 0) + 1,
     best: isBest ? score : prev.best,
-    total,
-    bestTime: newTimeRecord ? timeMs : prevTime,
+    total: isBest ? total : prev.total,
+    times,
   };
   store.save(stats);
   reportPlay(quiz.id);
@@ -877,10 +1038,10 @@ function renderResult() {
         <span>전부 맞히는 데 걸린 시간</span>
         <b>${formatTime(timeMs)}</b>
         <small class="${newTimeRecord && prevTime ? 'new' : ''}">${
-          !prevTime ? '첫 만점 기록이에요!' : newTimeRecord ? `최단 기록 갱신! (이전 ${formatTime(prevTime)})` : `내 최단 기록 ${formatTime(prevTime)}`
+          !prevTime ? `${total}문제 첫 만점 기록이에요!` : newTimeRecord ? `${total}문제 최단 기록 갱신! (이전 ${formatTime(prevTime)})` : `${total}문제 내 최단 기록 ${formatTime(prevTime)}`
         }</small>
       </div>`
-    : `<p class="best">걸린 시간 ${formatTime(timeMs)}${prevTime ? ` · 내 만점 최단 ${formatTime(prevTime)}` : ''}</p>`;
+    : `<p class="best">걸린 시간 ${formatTime(timeMs)}${prevTime ? ` · ${total}문제 만점 최단 ${formatTime(prevTime)}` : ''}</p>`;
 
   app.innerHTML = `
     <div class="play-head">
@@ -892,13 +1053,15 @@ function renderResult() {
       <p class="score">${score}<small> / ${total}</small></p>
       <p class="grade">${esc(gradeOf(score / total))}</p>
       <p class="best ${isBest && prev ? 'new' : ''}">${
-        !prev ? '첫 기록이에요' : isBest ? `최고 기록 갱신! (이전 ${prev.best}개)` : `내 최고 기록 ${prev.best} / ${prev.total}`
+        !prev ? '첫 기록이에요' : isBest ? `최고 기록 갱신! (이전 ${prev.best} / ${prev.total})` : `내 최고 기록 ${prev.best} / ${prev.total}`
       }</p>
       ${timeLine}
+      <p class="result-setting">${total}문제${play.timer ? ` · 한 문제 ${play.timer}초` : ''}${play.wrongOnly ? ' · 오답 노트' : ''}</p>
     </section>
     <div class="result-actions">
       ${wrongLeft ? `<button class="btn" data-act="wrong">✏️ 틀린 ${wrongLeft}문제 다시 풀기</button>` : ''}
       <button class="btn${wrongLeft ? ' ghost' : ''}" data-act="retry">다시 풀기</button>
+      <button class="btn ghost" data-act="again">문제 수·시간 바꾸기</button>
       <button class="btn ghost" data-act="share">친구에게 공유</button>
       <button class="btn ghost" data-act="home">다른 퀴즈</button>
     </div>
@@ -925,7 +1088,8 @@ function renderResult() {
     </ul>
   `;
 
-  app.querySelector('[data-act="retry"]').addEventListener('click', () => startQuiz(quiz.id));
+  app.querySelector('[data-act="retry"]').addEventListener('click', () => startQuiz(quiz.id, again));
+  app.querySelector('[data-act="again"]').addEventListener('click', () => nav(`/q/${quiz.id}/`));
   app.querySelector('[data-act="wrong"]')?.addEventListener('click', () => startQuiz(quiz.id, { wrongOnly: true }));
   app.querySelectorAll('[data-act="home"]').forEach((b) =>
     b.addEventListener('click', () => {
@@ -1026,7 +1190,11 @@ function route() {
     route();
     return;
   }
-  if (q) startQuiz(q[1], { wrongOnly: new URLSearchParams(location.search).get('wrong') === '1' });
+  if (q) {
+    // 홈의 오답 노트 카드(?wrong=1)는 고르는 화면 없이 바로 시작한다
+    if (new URLSearchParams(location.search).get('wrong') === '1') startQuiz(q[1], { wrongOnly: true });
+    else renderStart(q[1]);
+  }
   else if (r) {
     play = null;
     renderRanking(r[1]);
